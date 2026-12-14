@@ -273,6 +273,9 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 .timer .tb button{height:40px;padding:0 14px;border-radius:99px;background:var(--surface);font-weight:600;font-size:14px}
 .timer .tb button.go{background:linear-gradient(135deg,var(--bl),var(--bl2));color:#fff}
 .msg{font-size:14px;color:var(--danger);min-height:20px;margin-top:6px}
+.upd{position:fixed;z-index:70;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 16px;border-radius:99px;background:#121a30;color:#fff;font-weight:600;font-size:14px;box-shadow:0 12px 30px -10px #000a;white-space:nowrap;animation:updin .35s cubic-bezier(.2,.8,.2,1) both}
+.upd b{background:var(--grad);border-radius:99px;padding:6px 12px}
+@keyframes updin{from{opacity:0;transform:translate(-50%,-16px)}}
 .toast{position:fixed;z-index:80;pointer-events:none;font:700 17px Prompt,sans-serif;background:var(--grad);color:#fff;padding:5px 14px;border-radius:99px;box-shadow:0 8px 20px -8px #ff3d5a99;animation:up .9s forwards}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:90;width:100%;height:100%}
@@ -419,6 +422,8 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'wlp-v1';
+const APP_V = 8; // bump together with CACHE in sw.js on every release
+let latestV = 0, lastCheck = 0;
 let START = '', SKG = 0;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
@@ -1056,12 +1061,13 @@ function settings(first) {
       <h3>${first ? 'เคยใช้แล้ว?' : 'สำรองข้อมูล'}</h3><p class="sm muted" style="margin-bottom:10px">${first ? 'นำเข้าไฟล์สำรองจากเครื่องเดิม' : 'เก็บไฟล์ไว้เผื่อเปลี่ยนเครื่องหรือล้างเบราว์เซอร์'}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${first ? '' : '<button class="btn ghost press" id="bkout">ส่งออกไฟล์</button>'}<label class="btn ghost press">นำเข้าไฟล์<input type="file" id="bkin" accept="application/json,.json" hidden></label></div>
     </div>
+    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px" id="verbox"></div>
     ${first ? '' : `<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px"><h3>ตรวจสุขภาพก่อนเริ่ม</h3><p class="sm muted">ตรวจความดัน น้ำตาล และไขมันในเลือด ถ้ากินยาเบาหวานหรือยาความดัน ต้องปรึกษาหมอก่อนลดอาหาร เพราะกิน 2 มื้ออาจทำให้น้ำตาลตก</p></div>`}`,
     root => {
       const q = s => root.querySelector(s), n = s => { const v = parseFloat(q(s).value); return v > 0 ? v : null; };
       const back = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
       calInit(root, 'pdate', ymd(back), today);
-      syncBox(q('#syncbox'));
+      syncBox(q('#syncbox')); verBox(q('#verbox'));
       q('#pstart').addEventListener('input', () => { const v = n('#pstart'); if (v && first) q('#pgoal').value = Math.floor(v * .85 / 5) * 5; });
       q('#sf').addEventListener('submit', e => {
         e.preventDefault();
@@ -1096,6 +1102,50 @@ function boot() {
 if (S.profile) boot(); else { go('today', false); settings(true); }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* version check + in-app update (home-screen apps on iPhone have no reload button) */
+if (/[?&]u=\d/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+async function checkVersion() {
+  lastCheck = Date.now();
+  try {
+    const t = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const APP_V = (\d+);/);
+    latestV = m ? +m[1] : 0;
+  } catch (e) { latestV = 0; return null; }
+  if (latestV > APP_V && !$('upd')) {
+    const b = document.createElement('button');
+    b.id = 'upd'; b.className = 'upd press'; b.innerHTML = `มีเวอร์ชันใหม่ <b>อัปเดต</b>`;
+    b.onclick = doUpdate; document.body.appendChild(b);
+  }
+  return latestV;
+}
+async function doUpdate() {
+  buzz(10);
+  try {
+    const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (r) await r.update();
+    if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+  } catch (e) {}
+  location.replace(location.pathname + '?u=' + Date.now() + location.hash);
+}
+function verBox(el) {
+  let st = '';
+  const render = () => {
+    const nw = latestV > APP_V;
+    el.innerHTML = `<h3>เวอร์ชันแอป</h3><p class="sm muted" style="margin-bottom:10px">ตอนนี้ใช้เวอร์ชัน ${APP_V}${st === 'ok' && !nw ? ' · ล่าสุดแล้ว' : ''}${nw ? ` · มีเวอร์ชัน ${latestV} แล้ว` : ''}${st === 'err' ? ' · ตรวจไม่ได้ ลองต่อเน็ตแล้วลองใหม่' : ''}</p>
+      <button class="btn ${nw ? '' : 'ghost '}press" id="vchk">${st === 'wait' ? 'กำลังตรวจ…' : nw ? 'อัปเดตเลย' : 'ตรวจสอบอัปเดต'}</button>`;
+    el.querySelector('#vchk').onclick = async () => {
+      if (latestV > APP_V) return doUpdate();
+      if (st === 'wait') return;
+      buzz(6); st = 'wait'; render();
+      const v = await checkVersion();
+      st = v === null ? 'err' : 'ok'; render();
+    };
+  };
+  render();
+}
+checkVersion();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60000) checkVersion(); });
 }
 </script>
 </body>
