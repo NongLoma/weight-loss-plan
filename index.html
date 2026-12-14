@@ -422,7 +422,7 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'wlp-v1';
-const APP_V = 8; // bump together with CACHE in sw.js on every release
+const APP_V = 9; // bump together with CACHE in sw.js on every release
 let latestV = 0, lastCheck = 0;
 let START = '', SKG = 0;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -446,6 +446,7 @@ const cloudUI = () => { if (cloud.ui && cloud.ui.isConnected) cloud.ui.render();
 const stamp = () => { cloud.last = new Date().toISOString(); localStorage.setItem('wlp-synced', cloud.last); cloud.err = ''; cloudUI(); };
 function cloudPush(now) {
   if (!cloud.user || !S.profile) return;
+  if (!S._t) { S._t = Date.now(); save(false); } // data made before sync existed has no timestamp
   clearTimeout(cloud.timer);
   cloud.timer = setTimeout(async () => {
     const { error } = await cloud.sb.from('wlp_sync').upsert({ user_id: cloud.user.id, data: S, updated_at: new Date().toISOString() });
@@ -467,11 +468,12 @@ async function cloudPull() {
     const first = localStorage.getItem('wlp-uid') !== cloud.user.id;
     localStorage.setItem('wlp-uid', cloud.user.id);
     if (!r) { if (S.profile) cloudPush(true); else stamp(); return; }
+    if (!S.profile && r.profile) { adopt(r); stamp(); return; } // fresh device: always take the cloud copy
     if (first && S.profile && lt !== rt) {
       // this device already has its own data: let the user pick which copy to keep
       if (confirm('พบข้อมูลในคลาวด์อยู่แล้ว\n\nตกลง = ใช้ข้อมูลจากคลาวด์ (แทนที่ข้อมูลในเครื่องนี้)\nยกเลิก = ใช้ข้อมูลในเครื่องนี้ (อัปโหลดทับคลาวด์)')) adopt(r);
       else { S._t = Date.now(); save(false); cloudPush(true); return; }
-    } else if (rt > lt) adopt(r);
+    } else if (rt > lt || (rt === lt && !lt)) adopt(r);
     else if (lt > rt) { cloudPush(true); return; }
     stamp();
   } finally { cloud.busy = false; }
