@@ -212,9 +212,27 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 .fld{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .fld label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
 .fld .w2{grid-column:1/-1}
-.inp{height:48px;border-radius:14px;background:var(--s2);padding:0 14px;font-size:16px;width:100%;color:var(--ink);border:2px solid transparent}
-.inp:focus{border-color:var(--or);outline:0}
-input[type=date].inp{appearance:none;display:flex;align-items:center}
+.inp{height:48px;border-radius:14px;background:var(--s2);padding:0 14px;font-size:16px;width:100%;color:var(--ink);border:0;outline:0;-webkit-appearance:none;appearance:none;box-shadow:none}
+.inp:focus,.inp:focus-visible{outline:0;border:0;box-shadow:none;background:var(--line)}
+.inp:-webkit-autofill{-webkit-box-shadow:0 0 0 40px var(--s2) inset;-webkit-text-fill-color:var(--ink)}
+.dbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-weight:500}
+.dbtn svg{width:20px;height:20px;color:var(--or);flex:none}
+.cal{margin-top:8px;background:var(--surface);border-radius:22px;padding:12px;box-shadow:0 12px 30px -14px #12182655;border:1px solid var(--line);animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
+.cal[hidden]{display:none}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--ink)}
+.calh b{font:600 17px Prompt,sans-serif}
+.calh button{width:40px;height:40px;border-radius:50%;background:var(--s2);display:grid;place-items:center;color:var(--ink)}
+.calh button:disabled{opacity:.3}
+.calh svg{width:18px;height:18px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.calg span{font-size:12px;color:var(--muted);padding:4px 0;font-weight:600}
+.calg span:first-child{color:var(--or2)}
+.calg button{aspect-ratio:1;max-height:42px;border-radius:50%;font:500 15px Prompt,sans-serif;color:var(--ink);display:grid;place-items:center;outline:0}
+.calg button:disabled{opacity:.25}
+.calg button.td{box-shadow:inset 0 0 0 2px var(--line);color:var(--or)}
+.calg button.sel{background:var(--grad);color:#fff;box-shadow:0 6px 14px -6px #ff3d5a99;animation:pop .3s}
+.calf{display:flex;gap:8px;margin-top:8px}
+.calf button{flex:1;height:40px;border-radius:99px;background:var(--s2);font-weight:600;font-size:14px;color:var(--ink)}
 .sets{display:flex;gap:8px;margin:14px 0}
 .sets button{flex:1;height:54px;border-radius:18px;background:var(--s2);font:700 18px Prompt,sans-serif;transition:background .2s}
 .sets button.on{background:linear-gradient(135deg,var(--bl),var(--bl2));color:#fff;animation:pop .35s}
@@ -734,13 +752,14 @@ $('hist').addEventListener('click', e => { const b = e.target.closest('button[da
 $('addw').addEventListener('click', () => {
   buzz(6);
   openSheet(`<h2 style="font-size:22px">บันทึกน้ำหนัก</h2><p class="sm muted">ชั่งวันเดิม เวลาเดิม ตอนเช้าหลังเข้าห้องน้ำ</p>
-    <form id="wf"><div class="fld"><label>วันที่<input class="inp" type="date" id="wd" value="${today}" required></label><label>น้ำหนัก (กก.)<input class="inp" type="number" inputmode="decimal" id="wk" step="0.1" min="30" max="300" required></label></div>
+    <form id="wf"><div class="fld"><label class="w2">น้ำหนัก (กก.)<input class="inp" type="number" inputmode="decimal" id="wk" step="0.1" min="30" max="300" required></label><div class="w2"><span class="sm muted">วันที่ชั่ง</span>${dateField('wd', today)}</div></div>
     <button class="btn full press" type="submit">บันทึก</button><p class="msg" id="wmsg"></p></form>`,
     root => {
+      calInit(root, 'wd', START, today);
       setTimeout(() => root.querySelector('#wk').focus(), 250);
       root.querySelector('#wf').addEventListener('submit', e => {
         e.preventDefault();
-        const d = root.querySelector('#wd').value, kg = parseFloat(root.querySelector('#wk').value);
+        const d = root.querySelector('#wd').dataset.v, kg = parseFloat(root.querySelector('#wk').value);
         if (!(kg > 0) || !d) return;
         if (d < START) { root.querySelector('#wmsg').textContent = 'วันที่ต้องไม่ก่อนวันเริ่ม'; return; }
         const prev = sorted().at(-1).kg, v = Math.round(kg * 10) / 10;
@@ -782,6 +801,37 @@ function renderBadges() {
   badgeInit = true;
 }
 
+/* thai calendar */
+const TMF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const TDF = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const thLong = s => { const d = parse(s); return 'วัน' + TDF[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + TMF[d.getMonth()] + ' ' + (d.getFullYear() + 543); };
+const CALI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
+const dateField = (id, v) => `<button type="button" class="inp dbtn press" id="${id}" data-v="${v}" aria-expanded="false" style="margin-top:4px"><span>${thLong(v)}</span>${CALI}</button><div class="cal" id="${id}cal" hidden></div>`;
+function calInit(root, id, min, max) {
+  const b = root.querySelector('#' + id), box = root.querySelector('#' + id + 'cal');
+  let view = parse(b.dataset.v); view.setDate(1);
+  const arrow = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="${d}"/></svg>`;
+  const set = v => { b.dataset.v = v; b.querySelector('span').textContent = thLong(v); };
+  function draw() {
+    const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+    const minM = min.slice(0, 7), maxM = max.slice(0, 7), curM = ymd(view).slice(0, 7);
+    let cells = TS.map(s => `<span>${s}</span>`).join('') + '<i></i>'.repeat(first);
+    for (let d = 1; d <= n; d++) {
+      const k = ymd(new Date(y, m, d));
+      cells += `<button type="button" data-d="${k}" class="${k === b.dataset.v ? 'sel' : ''}${k === today ? ' td' : ''}"${k < min || k > max ? ' disabled' : ''}>${d}</button>`;
+    }
+    box.innerHTML = `<div class="calh"><button type="button" data-n="-1" aria-label="เดือนก่อน"${curM <= minM ? ' disabled' : ''}>${arrow('M15 6l-6 6 6 6')}</button><b>${TMF[m]} ${y + 543}</b><button type="button" data-n="1" aria-label="เดือนถัดไป"${curM >= maxM ? ' disabled' : ''}>${arrow('M9 6l6 6-6 6')}</button></div><div class="calg">${cells}</div><div class="calf"><button type="button" data-q="today">วันนี้</button><button type="button" data-q="close">ปิด</button></div>`;
+  }
+  b.addEventListener('click', () => { const open = box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', open); if (open) { view = parse(b.dataset.v); view.setDate(1); draw(); buzz(6); } });
+  box.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return; buzz(6);
+    if (t.dataset.n) { view.setMonth(view.getMonth() + +t.dataset.n); draw(); }
+    else if (t.dataset.d) { set(t.dataset.d); draw(); setTimeout(() => { box.hidden = true; b.setAttribute('aria-expanded', false); }, 220); }
+    else if (t.dataset.q === 'today') { set(today); box.hidden = true; }
+    else box.hidden = true;
+  });
+}
+
 /* settings + setup */
 function applyProfile() {
   const p = S.profile;
@@ -796,8 +846,8 @@ function settings(first) {
   openSheet(`<h2 style="font-size:24px">${first ? 'เริ่มภารกิจ' : 'ตั้งค่า'}</h2><p class="sm muted">${first ? 'กรอกจากเครื่องชั่งของคุณ ' : ''}ข้อมูลทั้งหมดอยู่ในเครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน</p>
     <form id="sf"><div class="fld">
       <label>น้ำหนักเริ่มต้น (กก.)<input class="inp" type="number" inputmode="decimal" id="pstart" step="0.1" min="30" max="300" value="${p.start || ''}" required></label>
-      <label>วันที่เริ่ม<input class="inp" type="date" id="pdate" value="${p.sdate || today}" required></label>
-      <label class="w2">เป้าหมายยอดเขา (กก.) ตั้งเป็นด่านๆ ได้<input class="inp" type="number" inputmode="decimal" id="pgoal" step="0.5" min="30" max="300" value="${p.goal || ''}" required></label>
+      <label>เป้าหมาย (กก.)<input class="inp" type="number" inputmode="decimal" id="pgoal" step="0.5" min="30" max="300" value="${p.goal || ''}" required></label>
+      <div class="w2"><span class="sm muted">วันที่เริ่มภารกิจ</span>${dateField('pdate', p.sdate || today)}</div>
       <label>ไขมัน %<input class="inp" type="number" inputmode="decimal" id="pfat" step="0.1" value="${p.fat || ''}" placeholder="ไม่บังคับ"></label>
       <label>ไขมันช่องท้อง<input class="inp" type="number" inputmode="numeric" id="pvisc" step="1" value="${p.visc || ''}" placeholder="ไม่บังคับ"></label>
       <label class="w2">กล้ามเนื้อ (กก.)<input class="inp" type="number" inputmode="decimal" id="pmus" step="0.1" value="${p.mus || ''}" placeholder="ไม่บังคับ"></label>
@@ -809,10 +859,12 @@ function settings(first) {
     ${first ? '' : `<div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px"><h3>ตรวจสุขภาพก่อนเริ่ม</h3><p class="sm muted">ตรวจความดัน น้ำตาล และไขมันในเลือด ถ้ากินยาเบาหวานหรือยาความดัน ต้องปรึกษาหมอก่อนลดอาหาร เพราะกิน 2 มื้ออาจทำให้น้ำตาลตก</p></div>`}`,
     root => {
       const q = s => root.querySelector(s), n = s => { const v = parseFloat(q(s).value); return v > 0 ? v : null; };
+      const back = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+      calInit(root, 'pdate', ymd(back), today);
       q('#pstart').addEventListener('input', () => { const v = n('#pstart'); if (v && first) q('#pgoal').value = Math.floor(v * .85 / 5) * 5; });
       q('#sf').addEventListener('submit', e => {
         e.preventDefault();
-        const start = n('#pstart'), goal = n('#pgoal'), sdate = q('#pdate').value;
+        const start = n('#pstart'), goal = n('#pgoal'), sdate = q('#pdate').dataset.v;
         if (!start || !goal || !sdate) return;
         if (goal >= start) { q('#smsg').textContent = 'เป้าหมายต้องน้อยกว่าน้ำหนักเริ่มต้น'; return; }
         S.profile = { start: Math.round(start * 10) / 10, sdate, goal, fat: n('#pfat'), visc: n('#pvisc'), mus: n('#pmus') };
