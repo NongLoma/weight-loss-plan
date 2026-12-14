@@ -129,6 +129,30 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 .seg button[aria-pressed=true]{background:var(--grad);color:#fff}
 .spin{display:flex;align-items:center;gap:14px;margin-top:14px;background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff}
 .spin .muted{color:#fbe7ff}
+/* photo food log */
+.flog{margin-bottom:14px}
+.flog .row{display:flex;align-items:center;gap:12px}
+.flog .row .big{font-size:34px}
+.fbar{height:10px;border-radius:9px;background:#ffffff22;overflow:hidden;margin:6px 0 2px}
+.fbar i{display:block;height:100%;border-radius:9px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.fbar .k{background:linear-gradient(90deg,#ffb23d,var(--or),var(--or2))}
+.fbar .p{background:linear-gradient(90deg,var(--bl2),var(--bl))}
+.fbar.over .k{background:linear-gradient(90deg,var(--or2),#e11d48)}
+.cam{width:56px;height:56px;border-radius:50%;padding:0;flex:none}
+.cam svg{width:24px;height:24px}
+.fitems{margin-top:12px;border-top:1px solid #ffffff22}
+.fitem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff14}
+.fitem .tx{flex:1;min-width:0}
+.fitem .tx b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fitem .del{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#b4bdd3;background:#ffffff12}
+.fitem .del svg{width:14px;height:14px}
+.fshot{width:100%;max-height:44vh;object-fit:cover;border-radius:22px;display:block}
+.fres li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);list-style:none}
+.fres li span{color:var(--muted);font-size:14px}
+.scan{position:relative;overflow:hidden;border-radius:22px}
+.scan::after{content:"";position:absolute;left:0;right:0;height:30%;top:-30%;background:linear-gradient(transparent,#ff6a2b66,transparent);animation:scan 1.4s linear infinite}
+@keyframes scan{to{top:100%}}
+@media(prefers-reduced-motion:reduce){.scan::after{animation:none;display:none}}
 .spin .btn{background:#fff;color:#8b5cf6;box-shadow:none}
 .meal{display:flex;gap:14px;align-items:center;padding:12px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow);width:100%;text-align:left;border:2px solid transparent;transition:transform .15s,border-color .2s}
 .meal+.meal{margin-top:10px}
@@ -301,6 +325,8 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 
   <!-- FOOD -->
   <section class="page" id="p-food">
+    <div class="card dark flog" id="flog"></div>
+    <input type="file" id="fpick" accept="image/*" hidden>
     <div class="seg" role="group" aria-label="มื้อ"><button id="tl" aria-pressed="true">มื้อเที่ยง</button><button id="td" aria-pressed="false">มื้อเย็น</button></div>
     <div class="card spin">
       <div style="flex:1"><h3>ไม่รู้จะกินอะไร?</h3><p class="sm muted">ให้วงล้อช่วยเลือก ทุกเมนูโปรตีนถึงเป้า</p></div>
@@ -683,6 +709,7 @@ function renderFood(hi = -1) {
   $('tl').setAttribute('aria-pressed', tab === 'lunch'); $('td').setAttribute('aria-pressed', tab === 'dinner');
   $('mealhead').textContent = tab === 'lunch' ? 'เมนูมื้อเที่ยง' : 'เมนูมื้อเย็น';
   const D = day();
+  renderLog();
   $('meallist').innerHTML = MEALS[tab].map((m, i) => `<button class="meal press${D[tab] === i ? ' pick' : ''}${hi === i ? ' hi' : ''}" data-i="${i}">${mealSvg(m.k)}<span class="tx"><span class="sm muted">${esc(m.t)}</span><h3>${esc(m.n)}</h3><span class="pr">โปรตีน ≈ ${m.p} ก.</span></span><span class="tick"></span></button>`).join('');
 }
 $('tl').addEventListener('click', () => { tab = 'lunch'; buzz(6); renderFood(); });
@@ -708,6 +735,83 @@ $('spin').addEventListener('click', () => {
     else { spinning = false; beep(988, .25); buzz(20); pickMeal(i, true); const el = document.querySelector('.meal.pick'); el && el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   };
   step();
+});
+
+/* photo food log: Claude estimates kcal/protein through the food-kcal edge function */
+const KCAL_GOAL = 2000, PROT_GOAL = 130;
+const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const nf = n => Math.round(n || 0).toLocaleString('en-US');
+function renderLog() {
+  const F = day().food || [], k = F.reduce((a, f) => a + f.kcal, 0), p = F.reduce((a, f) => a + f.protein, 0);
+  $('flog').innerHTML = `<div class="row"><div style="flex:1"><span class="sm muted">กินไปแล้ววันนี้</span><div><b class="big num">${nf(k)}</b> <span class="muted">/ ${nf(KCAL_GOAL)} kcal</span></div></div>
+      <button class="btn cam press" id="fcam" aria-label="ถ่ายรูปอาหาร">${CAM}</button></div>
+    <div class="fbar${k > KCAL_GOAL ? ' over' : ''}"><i class="k" style="width:${Math.min(100, k / KCAL_GOAL * 100)}%"></i></div>
+    <div class="sm" style="display:flex;justify-content:space-between;margin-top:10px"><span>โปรตีน</span><span class="num">${nf(p)} / ${PROT_GOAL} ก.</span></div>
+    <div class="fbar"><i class="p" style="width:${Math.min(100, p / PROT_GOAL * 100)}%"></i></div>
+    ${F.length ? `<div class="fitems">${F.map((f, i) => `<div class="fitem"><div class="tx"><b>${esc(f.title)}</b><span class="sm muted">${esc(f.t)} · ${nf(f.kcal)} kcal · โปรตีน ${nf(f.protein)} ก.</span></div><button class="del press" data-del="${i}" aria-label="ลบ ${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}</div>`
+      : '<p class="sm muted" style="margin-top:12px">ถ่ายรูปอาหารก่อนกิน AI จะประเมินแคลอรี่และโปรตีนให้</p>'}`;
+}
+$('flog').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if (d) { const D = day(); D.food.splice(+d.dataset.del, 1); save(); buzz(10); renderLog(); return; }
+  if (!e.target.closest('#fcam')) return;
+  buzz(6);
+  if (!cloud.user) { openSheet(`<h2 style="font-size:22px">เข้าสู่ระบบก่อน</h2><p class="muted" style="margin:8px 0 16px">การประเมินแคลอรี่จากรูปใช้ AI ผ่านบัญชีของคุณ ล็อกอินที่ ตั้งค่า → ซิงก์ข้ามเครื่อง</p><button class="btn full press" id="golog">ไปที่ตั้งค่า</button>`, r => r.querySelector('#golog').onclick = () => { closeSheet(); setTimeout(() => settings(false), 220); }); return; }
+  $('fpick').value = ''; $('fpick').click();
+});
+// shrink to ≤1280px JPEG so upload is fast and cheap
+const shrink = file => new Promise((res, rej) => {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const s = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    res(c.toDataURL('image/jpeg', .82));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+  img.src = url;
+});
+$('fpick').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  let src; try { src = await shrink(f); } catch (_) { toast('เปิดรูปนี้ไม่ได้', innerWidth / 2 - 60, innerHeight / 2); return; }
+  let busy = false, result = null;
+  const shot = `<div class="scan" id="fscan"><img class="fshot" src="${src}" alt="รูปอาหาร"></div>`;
+  openSheet(`${shot}<div id="fbody"></div>`, root => {
+    const body = root.querySelector('#fbody'), scan = root.querySelector('#fscan');
+    scan.classList.remove('scan');
+    const ask = (msg = '') => {
+      body.innerHTML = `<h2 style="font-size:22px;margin:16px 0 4px">ประเมินแคลอรี่</h2><p class="sm muted" style="margin-bottom:12px">เพิ่มรายละเอียดได้ถ้ามี เช่น "กินครึ่งจาน" "ข้าวพิเศษ"</p>
+        <input class="inp" id="fnote" maxlength="300" placeholder="หมายเหตุ (ไม่บังคับ)"><button class="btn full press" id="fgo" style="margin-top:12px">วิเคราะห์ด้วย AI</button><p class="msg">${esc(msg)}</p>`;
+      body.querySelector('#fgo').onclick = go;
+    };
+    const go = async () => {
+      if (busy) return; busy = true;
+      const note = body.querySelector('#fnote').value.trim();
+      scan.classList.add('scan');
+      body.innerHTML = '<p class="muted" style="text-align:center;margin:18px 0">AI กำลังดูจานของคุณ…</p>';
+      const { data, error } = await cloud.sb.functions.invoke('food-kcal', { body: { image: src.split(',')[1], note } });
+      busy = false; scan.classList.remove('scan');
+      if (!root.isConnected) return;
+      if (error) { let m = 'วิเคราะห์ไม่สำเร็จ ลองใหม่อีกครั้ง'; try { m = (await error.context.json()).error || m; } catch (_) {} ask(m); return; }
+      result = data; show();
+    };
+    const show = () => {
+      const r = result;
+      if (!r.is_food) { ask('ไม่เจออาหารในรูปนี้ ลองถ่ายใหม่ให้เห็นจานชัดๆ'); return; }
+      body.innerHTML = `<p class="sm muted" style="margin-top:16px">ค่าประมาณจาก AI</p><h2 style="font-size:22px;margin:2px 0 12px">${esc(r.title)}</h2>
+        <div class="tiles"><div class="tile"><b class="num" style="font-size:24px">${nf(r.kcal)}</b><span>kcal</span></div><div class="tile"><b class="num" style="font-size:24px">${nf(r.protein)} ก.</b><span>โปรตีน</span></div>
+        <div class="tile"><b class="num">${nf(r.carbs)} ก.</b><span>คาร์บ</span></div><div class="tile"><b class="num">${nf(r.fat)} ก.</b><span>ไขมัน</span></div></div>
+        <ul class="fres" style="margin:12px 0">${r.items.map(it => `<li><div>${esc(it.name)}<br><span>${esc(it.portion)}</span></div><div class="num" style="text-align:right;white-space:nowrap">${nf(it.kcal)} kcal<br><span>P ${nf(it.protein)} ก.</span></div></li>`).join('')}</ul>
+        <p style="margin-bottom:14px">${esc(r.tip)}</p>
+        <button class="btn full press" id="fsave">บันทึกมื้อนี้</button>`;
+      body.querySelector('#fsave').onclick = () => {
+        const D = day(), t = new Date();
+        (D.food ||= []).push({ t: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), title: r.title, kcal: Math.round(r.kcal), protein: Math.round(r.protein), carbs: Math.round(r.carbs), fat: Math.round(r.fat), items: r.items });
+        save(); beep(760); buzz(15); closeSheet(); renderLog();
+      };
+    };
+    ask();
+  });
 });
 
 /* move */
