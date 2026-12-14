@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ภารกิจพิชิตยอดเขา</title>
+<meta name="description" content="แผนลดไขมัน 2 มื้อ เช็กลิสต์รายวัน เมนูอาหาร ท่าออกกำลังกาย และบันทึกน้ำหนักแบบเกม">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff7a4d">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="พิชิตยอดเขา">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff8f3,#17111f);--ink:light-dark(#22162b,#f6eef2);--mute:light-dark(#6b5d66,#b9a9b4);
+--card:light-dark(#ffffff,#241a2e);--cb:light-dark(#f1e3da,#3a2c46);
+--coral:#ff5a36;--coralD:light-dark(#d93d1a,#ff8a6b);--plum:#2b1b3d;--sun:#ffcf3a;--water:#35a7ff;
+--s1:light-dark(#ff7a4d,#1c1230);--s2:light-dark(#ffcf93,#6b3566);--far:light-dark(#f7a882,#4a2a55);--mid:light-dark(#e8694d,#3a2147);--near:light-dark(#8a3a5e,#2a1838);--fg:light-dark(#2b1b3d,#120b1a);--orb:light-dark(#fff1b8,#ffe9a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Anuphan,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Mitr,Anuphan,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,6vw,54px)}
+h2{font-size:clamp(26px,4vw,38px);margin-bottom:8px}
+h3{font-size:19px;font-weight:500}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:600 16px Anuphan,sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:0;cursor:pointer;background:var(--coral);color:#fff;transition:transform .15s}
+button:active{transform:scale(.94)}
+button.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+
+/* hero */
+.hero{background:var(--s1);color:#fff;padding-bottom:0;padding-top:calc(clamp(22px,3vw,40px) + env(safe-area-inset-top,0px))}
+html{background:var(--s1)}
+.chip.set{cursor:pointer;color:#fff;font:600 16px Anuphan,sans-serif;min-height:auto}
+dialog{border:0;border-radius:24px;padding:0;max-width:460px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(23,17,31,.6)}
+dialog form{display:block;margin:0;padding:22px}
+dialog h2{font-size:28px}
+.fld{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.fld label{display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--mute)}
+.fld input{width:100%}
+.fld .w2{grid-column:1/-1}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.acts .ghost{color:var(--coralD)}
+#bkmsg{font-size:14px;color:var(--mute);margin-top:8px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+.sub{font-size:17px;opacity:.95;margin-top:6px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.18);border-radius:18px;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.chip .num{font-size:26px}
+.chip small{display:block;font-size:13px;opacity:.9;line-height:1.2}
+.xpbar{width:120px;height:8px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:4px}
+.xpbar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width .6s}
+.flame{width:26px;height:32px;flex:none}
+.scene{display:block;width:100%;height:auto;margin-top:12px}
+#avatar{transition:transform 1.4s cubic-bezier(.3,.8,.3,1)}
+
+/* today */
+.today{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:start}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.pct{font:600 40px/1 Mitr,sans-serif;color:var(--coralD)}
+.prog{height:12px;border-radius:9px;background:var(--cb);overflow:hidden;margin-bottom:16px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--coral),var(--sun));border-radius:9px;transition:width .5s}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--cb);border-radius:18px;padding:12px 14px;cursor:pointer;min-height:64px;transition:border-color .2s,background .2s}
+.task input{position:absolute;opacity:0;width:1px;height:1px}
+.box{width:30px;height:30px;border-radius:10px;border:2.5px solid var(--coral);flex:none;display:grid;place-items:center}
+.box svg{width:18px;height:18px;stroke:#fff;stroke-width:3.5;fill:none;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s .05s}
+.task.on{background:light-dark(#fff1ec,#33203a);border-color:var(--coral)}
+.task.on .box{background:var(--coral);animation:pop .35s}
+.task.on .box svg{stroke-dashoffset:0}
+.task.on .t{text-decoration:line-through;text-decoration-thickness:2px;opacity:.65}
+.task small{display:block;color:var(--mute);font-size:14px;line-height:1.3;margin-top:2px}
+.task .xp{margin-left:auto;font:500 14px Mitr,sans-serif;color:var(--coralD);flex:none}
+@keyframes pop{50%{transform:scale(1.25)}}
+.bottle{background:var(--card);border:2px solid var(--cb);border-radius:24px;padding:18px;text-align:center}
+.bottle svg{width:150px;height:auto;cursor:pointer;display:block;margin:6px auto 10px}
+.bottle .num{font-size:34px;color:var(--water)}
+.bottle .row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.bottle .row button{background:var(--water);width:56px;font-size:24px;padding:0}
+.bottle .row button.ghost{background:transparent;color:var(--water)}
+#wave{animation:wave 2.4s linear infinite}
+@keyframes wave{to{transform:translateX(-80px)}}
+.week{display:flex;gap:6px;margin-top:16px}
+.week div{flex:1;text-align:center;font-size:13px;color:var(--mute)}
+.week b{display:block;aspect-ratio:1;border-radius:50%;margin:0 auto 4px;max-width:40px;background:conic-gradient(var(--coral) calc(var(--p)*1%),var(--cb) 0)}
+.week .now{color:var(--ink);font-weight:600}
+
+nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);background:var(--plum);position:sticky;top:0;z-index:5}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.1);white-space:nowrap}
+nav a:hover{background:var(--coral)}
+
+/* meals */
+.lede{color:var(--mute);max-width:66ch;margin-bottom:20px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.seg{display:flex;background:var(--cb);border-radius:99px;padding:4px}
+.seg button{background:transparent;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--coral);color:#fff}
+#spin{background:var(--plum);margin-left:auto}
+:root[data-theme=dark] #spin{background:var(--sun);color:var(--plum)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #spin{background:var(--sun);color:var(--plum)}}
+.meals{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.meal{background:var(--card);border:2px solid var(--cb);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px;transition:transform .15s,border-color .15s}
+.meal svg{width:100%;height:auto;border-radius:14px;background:light-dark(#ffe9dc,#2f2238)}
+.meal.pick{border-color:var(--coral);transform:translateY(-4px);box-shadow:0 10px 0 light-dark(#ffd4c4,#3b2040)}
+.meal.hi{border-color:var(--sun);transform:scale(1.03)}
+.meal .tag{font-size:14px;color:var(--mute)}
+.meal h3{font-size:17px;line-height:1.3}
+.meal .p{font:500 15px Mitr,sans-serif;color:var(--coralD)}
+.meal .warn{font-size:14px;color:var(--mute)}
+.meal button{margin-top:auto}
+.meal.pick button{background:var(--plum)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.rules div{border-top:3px solid var(--coral);padding-top:10px}
+.rules b{font-family:Mitr,sans-serif;font-weight:500;display:block}
+.rules span{font-size:15px;color:var(--mute)}
+
+/* workout */
+.gym{background:var(--plum);color:#f6eef2}
+.gym .lede{color:#d4c4d0}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:22px}
+.days div{border-radius:14px;padding:8px 4px;text-align:center;font-size:13px;background:rgba(255,255,255,.07)}
+.days b{display:block;font:500 16px Mitr,sans-serif}
+.days .now{background:var(--coral);color:#fff}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.ex{background:rgba(255,255,255,.07);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.ex svg{width:100%;height:auto;background:rgba(255,255,255,.06);border-radius:14px;color:var(--sun)}
+.ex p{font-size:14px;color:#d4c4d0;line-height:1.35}
+.sets{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.sets button{flex:1;background:transparent;box-shadow:inset 0 0 0 2px #f6eef2;color:#f6eef2;padding:0}
+.sets button.on{background:var(--sun);box-shadow:none;color:var(--plum)}
+.timer{background:rgba(255,255,255,.07);border-radius:24px;padding:18px;text-align:center;position:sticky;top:76px}
+.timer svg{width:170px;height:170px;display:block;margin:6px auto}
+.timer .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.timer button.ghost{color:#f6eef2}
+#t-start{background:var(--sun);color:var(--plum)}
+
+/* weight */
+.wl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+.big{font:600 clamp(48px,8vw,76px)/1 Mitr,sans-serif}
+.big small{font-size:22px}
+.delta{font:500 19px Mitr,sans-serif;color:var(--coralD);margin-top:8px}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
+input[type=number],input[type=date]{font:16px Anuphan,sans-serif;min-height:46px;padding:0 14px;border-radius:14px;border:2px solid var(--cb);background:var(--card);color:var(--ink);width:150px}
+label.lbl{font-size:15px;color:var(--mute);width:100%}
+.chartbox{background:var(--card);border:2px solid var(--cb);border-radius:22px;padding:14px}
+#chart{width:100%;height:220px;display:block}
+.list{margin-top:8px;max-height:200px;overflow:auto}
+.list div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--cb)}
+.list button{min-height:36px;background:transparent;color:var(--mute);padding:0 10px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:8px}
+.badge{text-align:center;padding:12px 8px;border-radius:20px;background:var(--card);border:2px solid var(--cb)}
+.badge svg{width:64px;height:64px;display:block;margin:0 auto 6px}
+.badge b{display:block;font:500 15px Mitr,sans-serif}
+.badge small{font-size:13px;color:var(--mute)}
+.badge.off{opacity:.45;filter:grayscale(1)}
+.badge.on svg{animation:pop .5s}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.notes div{border-radius:20px;padding:18px;background:var(--card);border:2px solid var(--cb)}
+.notes h3{color:var(--coralD);margin-bottom:6px}
+.foot{font-size:14px;color:var(--mute);margin-top:18px}
+.toast{position:fixed;pointer-events:none;font:600 20px Mitr,sans-serif;color:var(--coral);z-index:20;animation:up 1s forwards;text-shadow:0 2px 0 #fff}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30;width:100%;height:100%}
+@media(max-width:860px){.today,.wk,.wl{grid-template-columns:minmax(0,1fr)}.timer{position:static}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(4,minmax(0,1fr))}#spin{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>ภารกิจพิชิตยอดเขา</h1>
+      <p class="sub" id="sub">วันนี้</p>
+    </div>
+    <div class="chips">
+      <div class="chip"><span class="num" id="lv">1</span><div><small>เลเวล</small><div class="xpbar"><i id="xpbar" style="width:0"></i></div><small id="xptxt">0/300 XP</small></div></div>
+      <div class="chip"><svg class="flame" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 1c2 7 11 10 11 19a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 0-11 2-15z" fill="#ffcf3a"/><path d="M13 14c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-8z" fill="#ff5a36"/></svg><div><span class="num" id="streak">0</span><small>วันติดต่อกัน</small></div></div>
+      <button class="chip set" id="openset" type="button">ตั้งค่า</button>
+    </div>
+  </div>
+</div>
+<svg class="scene" id="scene" viewBox="0 0 1000 380" role="img" aria-label="เส้นทางขึ้นเขาแสดงความคืบหน้าน้ำหนัก">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient>
+  </defs>
+  <rect width="1000" height="380" fill="url(#sky)"/>
+  <circle cx="770" cy="120" r="70" fill="var(--orb)" opacity=".9"/>
+  <circle cx="770" cy="120" r="100" fill="var(--orb)" opacity=".18"/>
+  <path d="M0 250 L120 170 L210 220 L330 120 L450 210 L560 150 L660 200 L760 110 L870 180 L1000 130 V380 H0Z" fill="var(--far)"/>
+  <path d="M0 300 C120 250 200 270 300 240 S480 200 560 210 S760 150 860 90 L920 70 L1000 110 V380 H0Z" fill="var(--mid)"/>
+  <path d="M860 90 L920 70 L960 92 L930 88 L905 98 L880 92Z" fill="#fff" opacity=".8"/>
+  <path d="M0 340 C150 300 260 330 380 310 S600 290 700 300 S900 300 1000 280 V380 H0Z" fill="var(--near)"/>
+  <path d="M0 370 C200 350 400 372 600 360 S900 350 1000 345 V380 H0Z" fill="var(--fg)"/>
+  <path id="trail" d="M40 372 C180 360 230 318 330 312 S500 300 560 262 S680 200 740 170 S850 110 910 74" fill="none" stroke="#fff3cf" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14" opacity=".95"/>
+  <g id="flags"></g>
+  <g id="goalflag" transform="translate(910 74)"><line y1="0" y2="-46" stroke="#fff" stroke-width="4"/><path d="M0 -46 L34 -36 L0 -26Z" fill="var(--sun)"/><text x="6" y="-54" fill="#fff" font-family="Mitr" font-size="20" id="goaltxt">–</text></g>
+  <g id="avatar">
+    <ellipse cx="0" cy="4" rx="16" ry="5" fill="#000" opacity=".25"/>
+    <circle cx="0" cy="-24" r="22" fill="#fff"/>
+    <circle cx="0" cy="-24" r="17" fill="var(--coral)"/>
+    <circle cx="0" cy="-30" r="5" fill="#fff"/><path d="M-8 -14 Q0 -24 8 -14" fill="#fff"/>
+    <rect x="-30" y="-74" width="60" height="26" rx="13" fill="#fff"/>
+    <text x="0" y="-55" text-anchor="middle" font-family="Mitr" font-size="17" fill="#2b1b3d" id="avtxt">–</text>
+  </g>
+</svg>
+</header>
+
+<section class="band">
+<div class="wrap today">
+  <div>
+    <div class="head">
+      <div><h2>ภารกิจวันนี้</h2><p class="lede" style="margin:0" id="msg">แตะการ์ดเพื่อเก็บ XP</p></div>
+      <span class="pct" id="pct">0%</span>
+    </div>
+    <div class="prog"><i id="progbar" style="width:0"></i></div>
+    <div class="cards" id="cards"></div>
+    <div class="week" id="week"></div>
+  </div>
+  <div class="bottle">
+    <h3>ดื่มน้ำ 3 ลิตร</h3>
+    <svg viewBox="0 0 120 220" id="btl" role="button" tabindex="0" aria-label="แตะเพื่อเพิ่มน้ำ 1 แก้ว">
+      <defs><clipPath id="bc"><path d="M42 30h36v18c18 8 26 22 26 40v108a16 16 0 0 1-16 16H32a16 16 0 0 1-16-16V88c0-18 8-32 26-40z"/></clipPath></defs>
+      <rect x="40" y="8" width="40" height="20" rx="6" fill="var(--water)"/>
+      <g clip-path="url(#bc)">
+        <rect width="120" height="220" style="fill:light-dark(#e8f4ff,#1d2a3a)"/>
+        <g id="lvl" style="transition:transform .6s cubic-bezier(.3,1.4,.5,1)"><path id="wave" d="M0 0 q20 -10 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V240 H0Z" fill="var(--water)"/></g>
+      </g>
+      <path d="M42 30h36v18c18 8 26 22 26 40v108a16 16 0 0 1-16 16H32a16 16 0 0 1-16-16V88c0-18 8-32 26-40z" fill="none" stroke="var(--water)" stroke-width="5"/>
+      <path d="M28 100v80" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".5"/>
+    </svg>
+    <div class="num"><span id="wn">0</span>/12</div>
+    <p style="color:var(--mute);font-size:15px">แก้วละ 250 มล. แตะขวดเพื่อเติม</p>
+    <div class="row"><button class="ghost" id="wminus" aria-label="ลดน้ำ 1 แก้ว">−</button><button id="wplus" aria-label="เพิ่มน้ำ 1 แก้ว">+</button></div>
+  </div>
+</div>
+</section>
+
+<nav class="scroll" aria-label="ส่วนต่างๆ"><a href="#meals">เมนูอาหาร</a><a href="#workout">ออกกำลังกาย</a><a href="#weight">น้ำหนักและเหรียญ</a><a href="#tips">ข้อควรรู้</a></nav>
+
+<section class="band" id="meals">
+<div class="wrap">
+  <h2>วันนี้กินอะไรดี</h2>
+  <p class="lede">มื้อละ 900–1,000 kcal โปรตีน 65–75 กรัม เลือกเองหรือให้สุ่มก็ได้ เมนูที่เลือกจะขึ้นในภารกิจวันนี้</p>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="มื้อ"><button id="tl" aria-pressed="true">มื้อเที่ยง</button><button id="td" aria-pressed="false">มื้อเย็น</button></div>
+    <button id="spin">สุ่มเมนูให้หน่อย</button>
+  </div>
+  <div class="meals" id="meallist"></div>
+  <div class="rules">
+    <div><b>โปรตีน</b><span>เนื้อ 2 ฝ่ามือ หรือไข่ 2–3 ฟอง</span></div>
+    <div><b>แป้ง</b><span>ข้าว 1.5–2 ทัพพี ข้าวกล้องดีกว่า</span></div>
+    <div><b>ไขมัน</b><span>ต้ม นึ่ง ย่าง เลี่ยงทอดและกะทิ</span></div>
+    <div><b>เครื่องดื่ม</b><span>น้ำเปล่า กาแฟดำ ชาไม่หวาน</span></div>
+  </div>
+  <p class="foot">หิวระหว่างมื้อ: ไข่ต้ม นมจืด เวย์โปรตีน อกไก่ โยเกิร์ตกรีก · โปรตีนในแต่ละเมนูเป็นค่าประมาณ</p>
+</div>
+</section>
+
+<section class="band gym" id="workout">
+<div class="wrap">
+  <h2 id="wkt">ออกกำลังกายวันนี้</h2>
+  <p class="lede" id="wkl"></p>
+  <div class="days" id="days"></div>
+  <div class="wk">
+    <div class="exs" id="exs"></div>
+    <div class="timer">
+      <h3>จับเวลาพัก</h3>
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle id="tarc" cx="60" cy="60" r="50" fill="none" stroke="#ffcf3a" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="0" transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 1s linear"/><text id="tshow" x="60" y="70" text-anchor="middle" font-family="Mitr" font-size="28" fill="#f6eef2">1:00</text></svg>
+      <div class="row"><button id="t-start">เริ่ม</button><button class="ghost" id="t30">30 วิ</button><button class="ghost" id="t60">1 นาที</button></div>
+    </div>
+  </div>
+  <p class="foot" style="color:#d4c4d0">ช่วงแรกห้ามกระโดดหรือวิ่ง เพื่อถนอมเข่าและข้อเท้า ถ้าเจ็บข้อ แน่นหน้าอก หรือเวียนหัว ให้หยุดทันที</p>
+</div>
+</section>
+
+<section class="band" id="weight">
+<div class="wrap wl">
+  <div>
+    <h2>น้ำหนักล่าสุด</h2>
+    <div class="big"><span id="wnow">–</span> <small>กก.</small></div>
+    <div class="delta" id="wdelta">จุดเริ่มต้น</div>
+    <form id="wform">
+      <label class="lbl" for="wkg">ชั่งสัปดาห์ละครั้ง วันเดิม เวลาเดิม ตอนเช้า</label>
+      <input type="date" id="wdate" aria-label="วันที่ชั่ง">
+      <input type="number" id="wkg" step="0.1" min="40" max="250" placeholder="น้ำหนัก กก." required>
+      <button type="submit">บันทึก</button>
+    </form>
+    <form id="gform">
+      <label class="lbl" for="gkg">เป้าหมายยอดเขา (ตั้งเป็นด่านๆ ได้)</label>
+      <input type="number" id="gkg" step="0.5" min="40" max="200">
+      <button type="submit" class="ghost">ตั้งเป้า</button>
+    </form>
+  </div>
+  <div class="chartbox">
+    <svg id="chart" role="img" aria-label="กราฟน้ำหนัก"></svg>
+    <div class="list" id="wlist"></div>
+  </div>
+</div>
+<div class="wrap" style="margin-top:36px">
+  <h2>เหรียญรางวัล</h2>
+  <div class="badges" id="badges"></div>
+</div>
+</section>
+
+<section class="band" id="tips" style="padding-top:0">
+<div class="wrap">
+  <h2>ข้อควรรู้</h2>
+  <div class="notes">
+    <div><h3>ไม่กินผัก ต้องเติมไฟเบอร์</h3><p>วิตามินเสริมทดแทนวิตามินได้ แต่ทดแทนไฟเบอร์ไม่ได้ ใช้ไซเลียมฮัสก์ 5–10 ก. ผสมน้ำก่อนมื้อ ผลไม้วันละ 1–2 ส่วน ข้าวกล้อง และถั่ว</p></div>
+    <div><h3>ตรวจสุขภาพก่อนเริ่ม</h3><p>ตรวจความดัน น้ำตาล และไขมันในเลือด ถ้ากินยาเบาหวานหรือยาความดัน ต้องปรึกษาหมอก่อนลดอาหาร เพราะกิน 2 มื้ออาจทำให้น้ำตาลตก</p></div>
+    <div><h3>ดูค่าที่ถูกตัว</h3><p id="bodynote">ไขมัน % และไขมันช่องท้องต้องลดลง กล้ามเนื้อต้องคงที่ ถ้าน้ำหนักนิ่ง 3 สัปดาห์ ให้ลดข้าวมื้อละครึ่งทัพพี</p></div>
+  </div>
+  <p class="foot">ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน กด "ตั้งค่า" แล้ว "สำรองข้อมูล" เป็นระยะ เผื่อเปลี่ยนเครื่องหรือล้างเบราว์เซอร์</p>
+</div>
+</section>
+
+<dialog id="setup">
+<form id="sform" method="dialog">
+  <h2 id="stitle">เริ่มภารกิจ</h2>
+  <p style="color:var(--mute)">กรอกจากเครื่องชั่งของคุณ ข้อมูลอยู่ในเครื่องนี้เท่านั้น</p>
+  <div class="fld">
+    <label>น้ำหนักเริ่มต้น (กก.)<input type="number" id="pstart" step="0.1" min="30" max="300" required></label>
+    <label>วันที่เริ่ม<input type="date" id="pdate" required></label>
+    <label>เป้าหมายยอดเขา (กก.)<input type="number" id="pgoal" step="0.5" min="30" max="300" required></label>
+    <label>ไขมันในร่างกาย %<input type="number" id="pfat" step="0.1" min="1" max="80" placeholder="ไม่บังคับ"></label>
+    <label>ไขมันช่องท้อง<input type="number" id="pvisc" step="1" min="1" max="60" placeholder="ไม่บังคับ"></label>
+    <label>กล้ามเนื้อ (กก.)<input type="number" id="pmus" step="0.1" min="1" max="150" placeholder="ไม่บังคับ"></label>
+  </div>
+  <div class="acts"><button type="submit">บันทึก</button><button type="button" class="ghost" id="pcancel">ปิด</button></div>
+  <div class="acts" id="bkrow" style="margin-top:16px;border-top:1px solid var(--cb);padding-top:14px">
+    <button type="button" class="ghost" id="bkout">สำรองข้อมูล</button>
+    <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;box-shadow:inset 0 0 0 2px currentColor;color:var(--coralD);font-weight:600;cursor:pointer">นำเข้าข้อมูล<input type="file" id="bkin" accept="application/json,.json" hidden></label>
+  </div>
+  <p id="bkmsg"></p>
+</form>
+</dialog>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'wlp-v1';
+let START = '', SKG = 0;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const blank = () => ({ days: {}, weights: [], goal: 0, profile: null });
+let S = Object.assign(blank(), load());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const now = new Date(), today = ymd(now), wd = now.getDay();
+const TM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TD = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์', 'เสาร์'], TS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const fmt = d => d.getDate() + ' ' + TM[d.getMonth()] + ' ' + (d.getFullYear() + 543 - 2500);
+const newDay = () => ({ w: 0, c: {}, lunch: null, dinner: null, sets: {} });
+const day = () => (S.days[today] ||= newDay());
+let weeks = 0, stepGoal = 6000;
+function applyProfile() {
+  const p = S.profile;
+  START = p.sdate; SKG = p.start; S.goal = p.goal;
+  S.weights = S.weights.filter(w => w.d !== START && w.d >= START);
+  S.weights.push({ d: START, kg: SKG });
+  weeks = Math.max(0, Math.floor((parse(today) - parse(START)) / 6048e5));
+  stepGoal = Math.min(10000, 6000 + weeks * 1000);
+  $('sub').textContent = 'วัน' + TD[wd] + 'ที่ ' + fmt(now) + ' · สัปดาห์ที่ ' + (weeks + 1) + ' · เป้าก้าว ' + stepGoal.toLocaleString('en-US');
+  const b = [p.fat && `ไขมัน % (เริ่ม ${p.fat})`, p.visc && `ไขมันช่องท้อง (เริ่ม ${p.visc})`].filter(Boolean).join(' และ ');
+  $('bodynote').textContent = (b || 'ไขมัน % และไขมันช่องท้อง') + ' ต้องลดลง กล้ามเนื้อ' + (p.mus ? ` (เริ่ม ${p.mus} กก.)` : '') + ' ต้องคงที่ ถ้าน้ำหนักนิ่ง 3 สัปดาห์ ให้ลดข้าวมื้อละครึ่งทัพพี';
+  save();
+}
+
+/* sound */
+let ac;
+const beep = (f = 660, t = .12) => { try { ac ||= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = 'triangle'; g.gain.setValueAtTime(.12, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + t); } catch (e) {} };
+const toast = (txt, x, y) => { const el = document.createElement('div'); el.className = 'toast'; el.textContent = txt; el.style.left = x + 'px'; el.style.top = y + 'px'; document.body.appendChild(el); setTimeout(() => el.remove(), 1000); };
+
+/* confetti */
+const cv = $('fx'), cx = cv.getContext('2d');
+let parts = [], raf = null;
+function confetti() {
+  if (RM) return;
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#ff5a36', '#ffcf3a', '#35a7ff', '#8a3a5e', '#ffffff'];
+  for (let i = 0; i < 140; i++) parts.push({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 16, vy: Math.random() * -14 - 4, r: Math.random() * 6 + 4, c: cols[i % 5], a: Math.random() * 6, life: 120 });
+  if (!raf) tick();
+}
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  parts = parts.filter(p => p.life-- > 0);
+  for (const p of parts) { p.vy += .45; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.a += .2; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cx.restore(); }
+  raf = parts.length ? requestAnimationFrame(tick) : (cx.clearRect(0, 0, cv.width, cv.height), null);
+}
+
+/* data */
+const MEALS = {
+  lunch: [
+    { n: 'ข้าวกะเพราอกไก่ + ไข่ดาว + ไข่ต้ม', t: 'ร้านตามสั่ง · น้ำมันน้อย', p: 65, k: 'plate' },
+    { n: 'ข้าวมันไก่ต้ม ไม่เอาหนัง เพิ่มเนื้อ + ไข่ต้ม', t: 'ร้านข้าวมันไก่', p: 60, k: 'chicken' },
+    { n: 'อกไก่ย่าง 2 ชิ้น + ข้าวกล้อง + นมจืด', t: 'เซเว่น · 5 นาทีจบ', p: 70, k: 'box' },
+    { n: 'ข้าวหมูแดง น้ำราดน้อย + ไข่ต้ม', t: 'เลี่ยงหมูกรอบ', p: 50, k: 'plate', w: 'เพิ่มไข่หรืออกไก่อีกนิดให้ถึงเป้า' },
+    { n: 'สเต๊กอกไก่หรือปลา + มันอบ + ไข่ต้ม', t: 'ร้านสเต๊ก', p: 70, k: 'steak' }
+  ],
+  dinner: [
+    { n: 'ข้าวต้มปลาหรือกุ้ง ใส่ไข่ เนื้อ 2 เท่า', t: 'ร้านข้าวต้ม', p: 60, k: 'bowl' },
+    { n: 'ไก่ย่างไม่เอาหนัง + ข้าวเหนียวห่อเล็ก + ต้มแซ่บ', t: 'ร้านไก่ย่าง', p: 70, k: 'chicken' },
+    { n: 'สุกี้น้ำ เน้นเนื้อ ไข่ ทะเล วุ้นเส้นนิดเดียว', t: 'ร้านสุกี้', p: 65, k: 'bowl' },
+    { n: 'ต้มยำน้ำใส + ข้าว 1.5 ทัพพี + ไข่เจียว', t: 'ร้านตามสั่ง · น้ำมันน้อย', p: 55, k: 'plate' },
+    { n: 'ก๋วยเตี๋ยวน้ำใส ไข่ เนื้อ 2 เท่า + อกไก่', t: 'ร้านก๋วยเตี๋ยว + เซเว่น', p: 65, k: 'bowl' }
+  ]
+};
+const DRAW = {
+  plate: '<ellipse cx="100" cy="70" rx="80" ry="40" fill="#fff"/><ellipse cx="100" cy="68" rx="66" ry="31" fill="#f4ece6"/><ellipse cx="78" cy="64" rx="32" ry="20" fill="#fffdf8"/><path d="M110 56q22-10 40 2q4 14-16 18q-24 2-24-20z" fill="#b5652f"/><ellipse cx="96" cy="84" rx="18" ry="11" fill="#fff"/><circle cx="96" cy="83" r="6" fill="#ffb21e"/>',
+  chicken: '<ellipse cx="100" cy="70" rx="80" ry="40" fill="#fff"/><ellipse cx="100" cy="68" rx="66" ry="31" fill="#f4ece6"/><ellipse cx="74" cy="66" rx="30" ry="19" fill="#fff6dc"/><path d="M98 54h50q8 4 4 12l-6 14h-48z" fill="#e9c08c"/><path d="M106 58v20M120 58v20M134 58v20" stroke="#d6a56a" stroke-width="3"/><ellipse cx="150" cy="90" rx="10" ry="6" fill="#fff"/><circle cx="150" cy="89" r="4" fill="#ffb21e"/>',
+  box: '<rect x="30" y="34" width="140" height="80" rx="10" fill="#fff" stroke="#e1d6cf" stroke-width="3"/><path d="M100 38v72" stroke="#e1d6cf" stroke-width="3"/><ellipse cx="66" cy="74" rx="28" ry="22" fill="#8c5a3c" opacity=".55"/><ellipse cx="66" cy="74" rx="24" ry="18" fill="#c99a76"/><path d="M110 52h48l-4 24h-44z" fill="#d9925a"/><path d="M110 82h48l-4 20h-44z" fill="#c97c42"/><rect x="164" y="20" width="20" height="44" rx="4" fill="#eaf4ff" stroke="#35a7ff" stroke-width="3"/>',
+  steak: '<ellipse cx="100" cy="70" rx="80" ry="40" fill="#3a2a2a"/><ellipse cx="100" cy="68" rx="70" ry="33" fill="#5a4040"/><path d="M60 60q30-22 70-6q10 16-12 26q-40 10-58-20z" fill="#d18a4a"/><path d="M76 58l30 20M92 52l30 20" stroke="#9c5a26" stroke-width="4"/><ellipse cx="146" cy="80" rx="18" ry="13" fill="#e8c27a"/><ellipse cx="146" cy="78" rx="8" ry="5" fill="#fff6d6"/>',
+  bowl: '<path d="M30 58h140q-6 52-70 54q-64-2-70-54z" fill="#fff"/><path d="M30 58h140q-6 52-70 54q-64-2-70-54z" fill="none" stroke="#e1d6cf" stroke-width="3"/><ellipse cx="100" cy="58" rx="70" ry="16" fill="#f3d9a8"/><path d="M50 56q10-6 20 0t20 0t20 0t20 0t20 0" stroke="#fffaf0" stroke-width="4" fill="none"/><circle cx="80" cy="54" r="9" fill="#f08a6b"/><circle cx="118" cy="56" r="9" fill="#fff"/><circle cx="118" cy="56" r="4" fill="#ffb21e"/><path d="M92 50q8-6 16 0" stroke="#b5652f" stroke-width="7" stroke-linecap="round" fill="none"/>'
+};
+const mealSvg = k => `<svg viewBox="0 0 200 130" aria-hidden="true">${DRAW[k]}</svg>`;
+
+const P = (a, b) => [a, b];
+const FIG = {
+  squat: { x: '<path d="M18 44V90M18 66h22v24" stroke="currentColor" stroke-width="3" fill="none" opacity=".5"/>', h: P([55, 21], [50, 39]), l: [P('55,30 55,58 55,74 55,90', '48,48 40,64 60,66 60,90'), P('55,34 60,47 62,58', '48,50 62,52 76,50')] },
+  wall: { x: '<rect x="86" y="8" width="7" height="82" rx="2" fill="currentColor" opacity=".4"/>', h: P([74, 29], [80, 25]), l: [P('28,90 51,61 69,36', '28,90 56,58 76,32'), P('69,38 78,42 86,44', '76,34 79,45 86,44')] },
+  bridge: { x: '', h: P([16, 82], [16, 82]), l: [P('23,86 50,88 64,72 74,90', '24,85 50,68 66,64 74,90'), P('24,88 42,89', '24,88 42,89')] },
+  row: { x: '', h: P([72, 37], [72, 37]), l: [P('50,90 52,74 46,57 66,44', '50,90 52,74 46,57 66,44'), P('66,46 68,58 68,70', '66,46 55,50 62,62')], d: '<circle r="4" fill="currentColor"><animate attributeName="cx" values="68;62;68" dur="2s" repeatCount="indefinite"/><animate attributeName="cy" values="72;64;72" dur="2s" repeatCount="indefinite"/></circle>' },
+  plank: { x: '', h: P([84, 64], [84, 62]), l: [P('26,84 40,88 56,79 78,69', '26,84 40,88 56,76 78,68'), P('78,71 78,88 90,88', '78,70 78,88 90,88')] },
+  walk: { x: '', h: P([50, 19], [50, 21]), l: [P('50,56 56,73 61,90', '50,56 46,73 40,90'), P('50,56 46,73 40,90', '50,56 56,73 61,90'), P('50,28 50,56', '50,30 50,56'), P('50,33 44,44 42,54', '50,33 56,44 60,52'), P('50,33 56,44 60,52', '50,33 44,44 42,54')] },
+  bike: { x: '<circle cx="24" cy="76" r="13" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><circle cx="78" cy="76" r="13" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><path d="M24 76L44 54L66 54L78 76M44 54L50 76L66 54" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/>', h: P([60, 18], [60, 19]), l: [P('56,26 44,52', '56,27 44,52'), P('56,30 66,42 68,54', '56,31 66,42 68,54'), P('44,52 60,60 54,72', '44,52 52,64 44,84')] },
+  swim: { x: '<path d="M0 66q10-6 20 0t20 0t20 0t20 0t20 0" fill="none" stroke="#35a7ff" stroke-width="3"/><path d="M0 78q10-6 20 0t20 0t20 0t20 0t20 0" fill="none" stroke="#35a7ff" stroke-width="3" opacity=".6"/>', h: P([80, 58], [80, 60]), l: [P('18,64 70,60', '18,62 70,61'), P('70,60 82,42 94,54', '70,60 58,44 46,56')] },
+  stretch: { x: '', h: P([50, 18], [50, 18]), l: [P('50,26 50,56', '50,26 50,56'), P('40,90 50,56 60,90', '38,90 50,56 62,90'), P('34,46 50,30 66,46', '42,6 50,30 58,6')] }
+};
+const fig = k => {
+  const f = FIG[k], dur = k === 'walk' ? '1.1s' : k === 'bike' ? '.9s' : '2s';
+  const a = (attr, A, B) => `<animate attributeName="${attr}" values="${A};${B};${A}" dur="${dur}" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><line x1="4" y1="91" x2="96" y2="91" stroke="currentColor" stroke-width="2" opacity=".3"/>${f.x}` +
+    f.l.map(([A, B]) => `<polyline points="${A}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${a('points', A, B)}</polyline>`).join('') +
+    `<circle cx="${f.h[0][0]}" cy="${f.h[0][1]}" r="7" fill="currentColor">${a('cx', f.h[0][0], f.h[1][0])}${a('cy', f.h[0][1], f.h[1][1])}</circle>${f.d || ''}</svg>`;
+};
+const PLAN = {
+  strength: { t: 'เวทที่บ้าน 20 นาที', l: 'ทำวน 5 ท่าเป็น 1 รอบ ทั้งหมด 3 รอบ แตะเลขรอบเมื่อทำเสร็จ นาฬิกาพักจะเริ่มเอง', ex: [
+    ['squat', 'ลุกนั่งเก้าอี้', '10–12 ครั้ง · ก้นแตะเก้าอี้แล้วลุก'], ['wall', 'วิดพื้นกับผนัง', '10–12 ครั้ง · ห่างผนังหนึ่งช่วงแขน'],
+    ['bridge', 'ยกสะโพก', '12–15 ครั้ง · นอนหงาย ชันเข่า บีบก้น'], ['row', 'ดึงขวดน้ำหรือยางยืด', '12 ครั้ง · ก้มเล็กน้อย ดึงศอกไปหลัง'],
+    ['plank', 'Plank คุกเข่า', '20–30 วินาที · หลังตรง เกร็งท้อง'] ] },
+  cardio: { t: 'คาร์ดิโอเบาๆ 20–30 นาที', l: 'เลือกอย่างใดอย่างหนึ่ง เหนื่อยแบบยังพูดเป็นประโยคได้', one: 1, ex: [
+    ['walk', 'เดินเร็ว', '20–30 นาที · นับรวมเป็นก้าวของวัน'], ['bike', 'ปั่นจักรยาน', '20–30 นาที · จักรยานอยู่กับที่ก็ได้'], ['swim', 'ว่ายน้ำหรือเดินในน้ำ', '20–30 นาที · ข้อต่อสบายที่สุด'] ] },
+  rest: { t: 'วันพัก แต่ยังขยับ', l: 'เดินเล่น ไปเที่ยว ทำงานบ้าน ไม่ต้องจัดเวลาออกกำลังกาย', one: 1, ex: [
+    ['walk', 'เดินเล่นนอกบ้าน', 'ให้ถึงเป้าก้าวของสัปดาห์'], ['stretch', 'ยืดเหยียด 10 นาที', 'ต้นขา น่อง สะโพก หลัง'] ] }
+};
+const typeOf = d => [1, 3, 5].includes(d) ? 'strength' : [2, 4].includes(d) ? 'cardio' : 'rest';
+const plan = PLAN[typeOf(wd)];
+
+/* scoring */
+const TASKS = () => {
+  const D = day(), m = k => D[k] != null && MEALS[k][D[k]] ? MEALS[k][D[k]].n : 'ยังไม่เลือกเมนู';
+  return [
+    ['lunch', 'มื้อเที่ยง โปรตีนถึง', m('lunch')], ['walk1', 'เดินหลังมื้อเที่ยง', '10–15 นาที'],
+    ['dinner', 'มื้อเย็น โปรตีนถึง', m('dinner')], ['walk2', 'เดินหลังมื้อเย็น', '10–15 นาที'],
+    ['move', plan.t, 'ดูท่าในส่วนออกกำลังกาย'], ['steps', 'ก้าวถึงเป้า', stepGoal.toLocaleString('en-US') + ' ก้าว'],
+    ['supp', 'วิตามิน + ไซเลียมฮัสก์', 'ก่อนมื้อ ดื่มน้ำตาม'], ['nosugar', 'ไม่มีน้ำหวาน ไม่ทอด', 'ทั้งวัน']
+  ];
+};
+const score = D => D ? (Object.values(D.c || {}).filter(Boolean).length + Math.min(1, (D.w || 0) / 12)) / 9 : 0;
+const xpOf = D => D ? Object.values(D.c || {}).filter(Boolean).length * 10 + Math.min(12, D.w || 0) * 2 - (D.w >= 12 ? 4 : 0) : 0;
+const totalXP = () => Object.values(S.days).reduce((a, D) => a + xpOf(D), 0);
+function streaks() {
+  let cur = 0, best = 0, run = 0;
+  for (let d = parse(START); d <= now; d.setDate(d.getDate() + 1)) {
+    const ok = score(S.days[ymd(d)]) >= .7;
+    run = ok ? run + 1 : 0; best = Math.max(best, run);
+  }
+  const t = score(S.days[today]) >= .7;
+  let d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (t ? 0 : 1));
+  while (d >= parse(START) && score(S.days[ymd(d)]) >= .7) { cur++; d.setDate(d.getDate() - 1); }
+  return { cur, best };
+}
+
+function renderTop() {
+  const xp = totalXP(), lv = Math.floor(xp / 300) + 1, inLv = xp % 300;
+  $('lv').textContent = lv; $('xptxt').textContent = inLv + '/300 XP'; $('xpbar').style.width = inLv / 3 + '%';
+  $('streak').textContent = streaks().cur;
+}
+
+let lastPct = -1;
+function renderToday() {
+  const D = day();
+  $('cards').innerHTML = TASKS().map(([id, l, s]) =>
+    `<label class="task${D.c[id] ? ' on' : ''}"><input type="checkbox" data-id="${id}"${D.c[id] ? ' checked' : ''}><span class="box"><svg viewBox="0 0 20 20"><path d="M4 10l4 4 8-9"/></svg></span><span><span class="t">${esc(l)}</span><small>${esc(s)}</small></span><span class="xp">+10</span></label>`).join('');
+  $('wn').textContent = D.w;
+  $('lvl').style.transform = `translateY(${208 - D.w / 12 * 182}px)`;
+  const pct = Math.round(score(D) * 100);
+  $('pct').textContent = pct + '%'; $('progbar').style.width = pct + '%';
+  $('msg').textContent = pct === 100 ? 'ครบทุกภารกิจ สุดยอดมาก' : pct >= 70 ? 'ผ่านเกณฑ์สตรีคแล้ว เก็บให้ครบเลย' : pct > 0 ? 'ทำถึง 70% เพื่อต่อสตรีค' : 'แตะการ์ดเพื่อเก็บ XP';
+  if (pct === 100 && lastPct >= 0 && lastPct < 100) { confetti(); beep(523, .15); setTimeout(() => beep(659, .15), 120); setTimeout(() => beep(784, .3), 240); }
+  lastPct = pct;
+  const w = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); w.push(`<div class="${i ? '' : 'now'}"><b style="--p:${Math.round(score(S.days[ymd(d)]) * 100)}"></b>${TS[d.getDay()]} ${d.getDate()}</div>`); }
+  $('week').innerHTML = w.join('');
+  renderTop();
+}
+$('cards').addEventListener('change', e => {
+  const id = e.target.dataset.id; if (!id) return;
+  day().c[id] = e.target.checked; save();
+  if (e.target.checked) { const r = e.target.closest('label').getBoundingClientRect(); toast('+10 XP', r.right - 70, r.top); beep(880); }
+  renderToday(); renderBadges();
+});
+const water = n => { const D = day(), o = D.w; D.w = Math.max(0, Math.min(12, D.w + n)); if (D.w === o) return; save(); if (n > 0) { beep(440 + D.w * 40, .1); if (D.w === 12) toast('น้ำครบ!', innerWidth / 2 - 40, innerHeight / 2); } renderToday(); renderBadges(); };
+$('wplus').addEventListener('click', () => water(1));
+$('wminus').addEventListener('click', () => water(-1));
+$('btl').addEventListener('click', () => water(1));
+$('btl').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); water(1); } });
+
+/* meals */
+let tab = now.getHours() >= 15 ? 'dinner' : 'lunch', spinning = false;
+function renderMeals(hi = -1) {
+  $('tl').setAttribute('aria-pressed', tab === 'lunch'); $('td').setAttribute('aria-pressed', tab === 'dinner');
+  const D = day();
+  $('meallist').innerHTML = MEALS[tab].map((m, i) => `<div class="meal${D[tab] === i ? ' pick' : ''}${hi === i ? ' hi' : ''}">${mealSvg(m.k)}<span class="tag">${esc(m.t)}</span><h3>${esc(m.n)}</h3><span class="p">โปรตีน ≈ ${m.p} ก.</span>${m.w ? `<span class="warn">${esc(m.w)}</span>` : ''}<button data-i="${i}">${D[tab] === i ? 'เลือกแล้ว' : 'เลือกมื้อนี้'}</button></div>`).join('');
+}
+$('tl').addEventListener('click', () => { tab = 'lunch'; renderMeals(); });
+$('td').addEventListener('click', () => { tab = 'dinner'; renderMeals(); });
+$('meallist').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b || spinning) return;
+  const D = day(), i = +b.dataset.i; D[tab] = D[tab] === i ? null : i; save(); beep(700); renderMeals(); renderToday();
+});
+$('spin').addEventListener('click', () => {
+  if (spinning) return; spinning = true;
+  const n = MEALS[tab].length, target = Math.floor(Math.random() * n), steps = RM ? 1 : n * 2 + target + 1;
+  let s = 0, i = 0;
+  const step = () => {
+    i = s % n; renderMeals(i); beep(300 + i * 60, .05); s++;
+    if (s < steps) setTimeout(step, 60 + s * s * 1.6);
+    else { day()[tab] = i; save(); spinning = false; beep(988, .25); renderMeals(); renderToday(); }
+  };
+  step();
+});
+
+/* workout */
+function renderWorkout() {
+  $('wkt').textContent = 'วัน' + TD[wd] + ': ' + plan.t; $('wkl').textContent = plan.l;
+  const lab = { strength: 'เวท', cardio: 'คาร์ดิโอ', rest: 'พัก' };
+  $('days').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<div class="${d === wd ? 'now' : ''}"><b>${TS[d]}</b>${lab[typeOf(d)]}</div>`).join('');
+  const D = day(); D.sets ||= {};
+  $('exs').innerHTML = plan.ex.map(([k, n, d], i) => {
+    const btn = plan.one ? [`<button data-k="${i}-0" class="${D.sets[i + '-0'] ? 'on' : ''}">${D.sets[i + '-0'] ? 'ทำแล้ว' : 'ทำเสร็จ'}</button>`]
+      : [0, 1, 2].map(r => `<button data-k="${i}-${r}" class="${D.sets[i + '-' + r] ? 'on' : ''}" aria-label="${esc(n)} รอบ ${r + 1}">${r + 1}</button>`);
+    return `<div class="ex">${fig(k)}<h3>${esc(n)}</h3><p>${esc(d)}</p><div class="sets">${btn.join('')}</div></div>`;
+  }).join('');
+  if (RM) document.querySelectorAll('.ex svg').forEach(s => s.pauseAnimations && s.pauseAnimations());
+}
+$('exs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const D = day(), k = b.dataset.k; D.sets[k] = !D.sets[k];
+  const done = Object.values(D.sets).filter(Boolean).length;
+  if (plan.one ? done >= 1 : done >= plan.ex.length * 3) D.c.move = true;
+  save(); beep(D.sets[k] ? 760 : 400); renderWorkout(); renderToday(); renderBadges();
+  if (!plan.one && D.sets[k]) startTimer(60);
+});
+let left = 60, full = 60, tid = null;
+const showT = () => { $('tshow').textContent = left > 0 ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : 'ไปต่อ!'; $('tarc').setAttribute('stroke-dashoffset', 314 - 314 * left / full); };
+function startTimer(s) {
+  clearInterval(tid); left = full = s; showT(); $('t-start').textContent = 'หยุด';
+  tid = setInterval(() => { left--; showT(); if (left <= 3 && left > 0) beep(600, .08); if (left <= 0) { clearInterval(tid); tid = null; beep(990, .4); $('t-start').textContent = 'เริ่ม'; } }, 1000);
+}
+$('t-start').addEventListener('click', () => { if (tid) { clearInterval(tid); tid = null; $('t-start').textContent = 'เริ่ม'; } else startTimer(left > 0 ? left : 60); });
+$('t30').addEventListener('click', () => startTimer(30));
+$('t60').addEventListener('click', () => startTimer(60));
+
+/* weight + journey */
+const sorted = () => [...S.weights].sort((a, b) => a.d.localeCompare(b.d));
+function renderJourney() {
+  const ws = sorted(), cur = ws[ws.length - 1].kg, goal = S.goal;
+  const trail = $('trail'), L = trail.getTotalLength();
+  const frac = kg => Math.max(0, Math.min(1, (SKG - kg) / Math.max(.1, SKG - goal)));
+  const flags = [];
+  for (let m = Math.floor((SKG - .01) / 5) * 5; m > goal; m -= 5) {
+    const p = trail.getPointAtLength(frac(m) * L), got = cur <= m;
+    flags.push(`<g transform="translate(${p.x} ${p.y})"><line y2="-28" stroke="#fff" stroke-width="3"/><path d="M0 -28 L20 -22 L0 -16Z" fill="${got ? '#ffcf3a' : '#fff'}" opacity="${got ? 1 : .6}"/><text x="4" y="-33" fill="#fff" font-family="Mitr" font-size="14">${m}</text></g>`);
+  }
+  $('flags').innerHTML = flags.join('');
+  $('goaltxt').textContent = goal;
+  const p = trail.getPointAtLength(frac(cur) * L);
+  $('avatar').setAttribute('transform', `translate(${p.x} ${p.y})`);
+  $('avtxt').textContent = cur.toFixed(1);
+}
+const svg = $('chart');
+function drawChart() {
+  const W = svg.clientWidth || 300, H = 220, l = 44, r = 20, t = 24, b = 28, ws = sorted();
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (ws.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="15">ชั่งครั้งหน้าแล้วกราฟจะเริ่มขึ้น</text>`; return; }
+  const t0 = parse(ws[0].d), t1 = parse(ws[ws.length - 1].d);
+  const lo = Math.floor(Math.min(...ws.map(w => w.kg), S.goal) - 1), hi = Math.ceil(Math.max(...ws.map(w => w.kg)) + 1);
+  const x = d => l + (W - l - r) * ((parse(d) - t0) / Math.max(1, t1 - t0)), y = k => t + (H - t - b) * (1 - (k - lo) / (hi - lo));
+  const pts = ws.map(w => `${x(w.d)},${y(w.kg)}`).join(' '), last = ws[ws.length - 1];
+  svg.innerHTML = `<line x1="${l}" x2="${W - r}" y1="${y(S.goal)}" y2="${y(S.goal)}" stroke="#ffcf3a" stroke-width="2" stroke-dasharray="6 6"/><text x="${W - r}" y="${y(S.goal) - 6}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">เป้า ${S.goal}</text>` +
+    `<text x="${l - 6}" y="${y(hi) + 5}" text-anchor="end" font-size="13" fill="currentColor" opacity=".55">${hi}</text><text x="${l - 6}" y="${y(lo) + 5}" text-anchor="end" font-size="13" fill="currentColor" opacity=".55">${lo}</text>` +
+    `<polygon points="${x(ws[0].d)},${H - b} ${pts} ${x(last.d)},${H - b}" fill="#ff5a36" opacity=".12"/><polyline points="${pts}" fill="none" stroke="#ff5a36" stroke-width="3.5" stroke-linejoin="round"/>` +
+    ws.map(w => `<circle cx="${x(w.d)}" cy="${y(w.kg)}" r="5" fill="#ff5a36" stroke="var(--card)" stroke-width="2"/>`).join('') +
+    `<text x="${l}" y="${H - 6}" font-size="13" fill="currentColor" opacity=".55">${fmt(t0)}</text><text x="${W - r}" y="${H - 6}" text-anchor="end" font-size="13" fill="currentColor" opacity=".55">${fmt(t1)}</text>`;
+}
+const ro = new ResizeObserver(drawChart);
+function renderWeights() {
+  const ws = sorted(), last = ws[ws.length - 1], diff = last.kg - SKG;
+  $('wnow').textContent = last.kg.toFixed(1);
+  $('wdelta').textContent = ws.length < 2 ? 'จุดเริ่มต้น · อีก ' + (last.kg - S.goal).toFixed(1) + ' กก. ถึงยอดเขา' : (diff <= 0 ? 'ลดไปแล้ว ' + (-diff).toFixed(1) : 'เพิ่มขึ้น ' + diff.toFixed(1)) + ' กก. · อีก ' + Math.max(0, last.kg - S.goal).toFixed(1) + ' กก. ถึงยอดเขา';
+  $('wlist').innerHTML = ws.slice().reverse().map(w => `<div><span>${esc(fmt(parse(w.d)))}</span><b>${esc(w.kg.toFixed(1))} กก.</b>${w.d === START ? '<span style="width:44px"></span>' : `<button data-d="${esc(w.d)}" aria-label="ลบ ${esc(w.d)}">ลบ</button>`}</div>`).join('');
+  $('gkg').value = S.goal;
+  drawChart(); renderJourney(); renderBadges();
+}
+$('wdate').value = today;
+$('wform').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = $('wdate').value || today, kg = parseFloat($('wkg').value);
+  if (!(kg > 0)) return;
+  const prev = sorted().at(-1).kg;
+  S.weights = S.weights.filter(w => w.d !== d); S.weights.push({ d, kg: Math.round(kg * 10) / 10 });
+  $('wkg').value = ''; save(); renderWeights();
+  if (kg < prev) { confetti(); beep(784, .3); }
+});
+$('gform').addEventListener('submit', e => { e.preventDefault(); const g = parseFloat($('gkg').value); if (g > 0 && g < SKG) { S.goal = S.profile.goal = g; save(); renderWeights(); } });
+$('wlist').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; S.weights = S.weights.filter(w => w.d !== b.dataset.d); save(); renderWeights(); });
+
+/* badges */
+const seen = new Set();
+function renderBadges() {
+  const ds = Object.values(S.days), st = streaks(), lost = SKG - Math.min(...S.weights.map(w => w.kg));
+  const B = [
+    ['ก้าวแรก', 'ติ๊กภารกิจแรก', ds.some(D => Object.values(D.c || {}).some(Boolean)), '1'],
+    ['น้ำเต็มขวด', 'ดื่มน้ำครบ 3 ลิตร', ds.some(D => D.w >= 12), 'H₂O'],
+    ['วันเพอร์เฟกต์', 'ทำครบ 100%', ds.some(D => score(D) >= 1), '100'],
+    ['ไฟติด', 'สตรีค 3 วัน', st.best >= 3, '3'],
+    ['ไฟลุก', 'สตรีค 7 วัน', st.best >= 7, '7'],
+    ['สายเวท', 'เวทครบ 3 รอบ 3 วัน', ds.filter(D => Object.values(D.sets || {}).filter(Boolean).length >= 15).length >= 3, 'x3'],
+    ['ลดแรก', 'ลด 1 กก.', lost >= 1, '-1'],
+    ['ด่านแรก', 'ลด 5 กก.', lost >= 5, '-5'],
+    ['สิบโล', 'ลด 10 กก.', lost >= 10, '-10'],
+    ['ยอดเขา', 'ถึงเป้าหมาย', SKG - lost <= S.goal, 'TOP']
+  ];
+  $('badges').innerHTML = B.map(([n, d, on, s]) => {
+    const fresh = on && !seen.has(n) && seen.size; if (on) seen.add(n);
+    return `<div class="badge ${on ? (fresh ? 'on' : '') : 'off'}"><svg viewBox="0 0 64 64"><path d="M20 2h8l4 14 4-14h8l-6 20H26z" fill="#8a3a5e"/><circle cx="32" cy="40" r="22" fill="#ffcf3a"/><circle cx="32" cy="40" r="17" fill="#ff5a36"/><text x="32" y="46" text-anchor="middle" font-family="Mitr" font-size="${s.length > 2 ? 12 : 16}" fill="#fff">${esc(s)}</text></svg><b>${esc(n)}</b><small>${esc(d)}</small></div>`;
+  }).join('');
+  if (!seen.size) seen.add('');
+}
+
+/* setup, backup, boot */
+const dlg = $('setup');
+let booted = false;
+function boot() {
+  applyProfile();
+  renderToday(); renderMeals(); renderWorkout(); renderWeights();
+  if (!booted) { ro.observe(svg); booted = true; }
+}
+function openSetup() {
+  const p = S.profile || {};
+  $('stitle').textContent = S.profile ? 'ตั้งค่า' : 'เริ่มภารกิจ';
+  $('pstart').value = p.start || ''; $('pdate').value = p.sdate || today; $('pgoal').value = p.goal || '';
+  $('pfat').value = p.fat || ''; $('pvisc').value = p.visc || ''; $('pmus').value = p.mus || '';
+  $('pcancel').hidden = !S.profile; $('bkout').hidden = !S.profile; $('bkmsg').textContent = '';
+  dlg.showModal();
+}
+$('pstart').addEventListener('input', () => { const v = parseFloat($('pstart').value); if (v > 0 && !S.profile) $('pgoal').value = Math.floor(v * .85 / 5) * 5; });
+$('openset').addEventListener('click', openSetup);
+$('pcancel').addEventListener('click', () => dlg.close());
+dlg.addEventListener('cancel', e => { if (!S.profile) e.preventDefault(); });
+$('sform').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = id => { const v = parseFloat($(id).value); return v > 0 ? v : null; };
+  const start = n('pstart'), goal = n('pgoal'), sdate = $('pdate').value;
+  if (!start || !goal || !sdate) return;
+  if (goal >= start) { $('bkmsg').textContent = 'เป้าหมายต้องน้อยกว่าน้ำหนักเริ่มต้น'; return; }
+  S.profile = { start: Math.round(start * 10) / 10, sdate, goal, fat: n('pfat'), visc: n('pvisc'), mus: n('pmus') };
+  save(); dlg.close(); boot();
+});
+$('bkout').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+  a.download = 'weight-loss-backup-' + today + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  $('bkmsg').textContent = 'บันทึกไฟล์สำรองแล้ว เก็บไว้ในที่ปลอดภัย';
+});
+$('bkin').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t);
+    if (!d || typeof d.days !== 'object' || !Array.isArray(d.weights) || !d.profile) throw new Error('bad');
+    S = Object.assign(blank(), d); save(); dlg.close(); boot();
+  }).catch(() => { $('bkmsg').textContent = 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของแอปนี้'; });
+});
+if (S.profile) boot(); else openSetup();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

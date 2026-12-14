@@ -1,0 +1,3 @@
+.claude/
+*.json.bak
+weight-loss-backup-*.json
