@@ -436,7 +436,7 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'wlp-v1';
-const APP_V = 10; // bump together with CACHE in sw.js on every release
+const APP_V = 11; // bump together with CACHE in sw.js on every release
 let latestV = 0, lastCheck = 0;
 let START = '', SKG = 0;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -628,7 +628,11 @@ function streaks() {
   while (d >= parse(START) && score(S.days[ymd(d)]) >= .7) { cur++; d.setDate(d.getDate() - 1); }
   return { cur, best };
 }
-const mealName = k => { const D = day(); return D[k] != null && MEALS[k][D[k]] ? MEALS[k][D[k]].n : null; };
+const mealName = k => { const D = day(); if (D[k] != null && MEALS[k][D[k]]) return MEALS[k][D[k]].n; const f = (D.food || []).filter(x => x.m === k); return f.length ? f.map(x => x.title).join(' + ') : null; };
+// a meal counts as eaten once a menu is picked or a photo is logged for it; keeps the checklist in step
+const mealDone = k => { const D = day(); return D[k] != null || (D.food || []).some(x => x.m === k); };
+const syncMeal = k => { if (k !== 'lunch' && k !== 'dinner') return false; const D = day(), was = !!D.c[k]; D.c[k] = mealDone(k); return !was && D.c[k]; };
+const xpToast = () => toast('+10 XP', innerWidth / 2 - 40, innerHeight / 2 - 40);
 
 /* router */
 const PAGES = { today: 'วันนี้', food: 'อาหาร', move: 'ออกกำลังกาย', prog: 'ความคืบหน้า' };
@@ -707,7 +711,7 @@ const IC = {
   body: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>'
 };
 const GROUPS = () => [
-  ['อาหาร', 'food', 'linear-gradient(135deg,#ff8a3d,#ff3d5a)', '#ff6a2b', [['lunch', 'มื้อเที่ยง โปรตีนถึง', mealName('lunch') || 'ยังไม่เลือกเมนู'], ['dinner', 'มื้อเย็น โปรตีนถึง', mealName('dinner') || 'ยังไม่เลือกเมนู'], ['nosugar', 'ไม่มีน้ำหวาน ไม่ทอด', 'ทั้งวัน']]],
+  ['อาหาร', 'food', 'linear-gradient(135deg,#ff8a3d,#ff3d5a)', '#ff6a2b', [['lunch', 'กินมื้อเที่ยงแล้ว', mealName('lunch') || 'เลือกเมนูหรือถ่ายรูปอาหาร'], ['dinner', 'กินมื้อเย็นแล้ว', mealName('dinner') || 'เลือกเมนูหรือถ่ายรูปอาหาร'], ['nosugar', 'ไม่มีน้ำหวาน ไม่ทอด', 'ทั้งวัน']]],
   ['การเคลื่อนไหว', 'move', 'linear-gradient(135deg,#16a34a,#a3e635)', '#22c55e', [['walk1', 'เดินหลังมื้อเที่ยง', '10–15 นาที'], ['walk2', 'เดินหลังมื้อเย็น', '10–15 นาที'], ['move', plan.t, 'ดูท่าในแท็บออกกำลัง'], ['steps', 'ก้าวถึงเป้า', stepGoal.toLocaleString('en-US') + ' ก้าว']]],
   ['ร่างกาย', 'body', 'linear-gradient(135deg,#2f7bff,#22c3ee)', '#2f7bff', [['supp', 'วิตามิน + ไซเลียมฮัสก์', 'ก่อนมื้อ ดื่มน้ำตาม']]]
 ];
@@ -750,7 +754,7 @@ function verdict(m) {
   if (!a) return `<div class="verdict ok"><span>✅</span><div><b>ถึงเป้าจริง</b><br><span class="sm">โปรตีน ${m.p} ก. จากเป้ามื้อละ ${pm.p} ก.</span></div></div>`;
   return `<div class="verdict"><span>⚠️</span><div><b>ยังไม่ถึง ขาด ${gap} ก.</b><br><span class="sm">โปรตีน ${m.p} จากเป้ามื้อละ ${pm.p} ก. เติม <b>${a[0]}</b> (+${a[1]} ก. · +${a[2]} kcal) จะได้ ${m.p + a[1]} ก.</span></div></div>`;
 }
-const pickMeal = (i, set) => { const D = day(); D[tab] = set ? i : null; save(); renderFood(); renderChecks(); renderStats(); };
+const pickMeal = (i, set) => { const D = day(); D[tab] = set ? i : null; const got = syncMeal(tab); save(); renderFood(); renderChecks(); renderStats(); renderBadges(); if (got) xpToast(); };
 $('meallist').addEventListener('click', e => {
   const b = e.target.closest('.meal'); if (!b || spinning) return;
   const i = +b.dataset.i, m = MEALS[tab][i], picked = day()[tab] === i; buzz(6);
@@ -792,7 +796,7 @@ function renderLog() {
 }
 $('flog').addEventListener('click', e => {
   const d = e.target.closest('[data-del]');
-  if (d) { const D = day(); D.food.splice(+d.dataset.del, 1); save(); buzz(10); renderLog(); return; }
+  if (d) { const D = day(), [gone] = D.food.splice(+d.dataset.del, 1); syncMeal(gone && gone.m); save(); buzz(10); renderLog(); renderChecks(); renderStats(); renderBadges(); return; }
   if (e.target.closest('#fgoal')) { buzz(6); goalSheet(); return; }
   if (!e.target.closest('#fcam')) return;
   buzz(6);
@@ -838,7 +842,7 @@ const shrink = file => new Promise((res, rej) => {
 $('fpick').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   let src; try { src = await shrink(f); } catch (_) { toast('เปิดรูปนี้ไม่ได้', innerWidth / 2 - 60, innerHeight / 2); return; }
-  let busy = false, result = null;
+  let busy = false, result = null, meal = new Date().getHours() < 15 ? (mealDone('lunch') ? 'dinner' : 'lunch') : (mealDone('dinner') ? 'snack' : 'dinner');
   const shot = `<div class="scan" id="fscan"><img class="fshot" src="${src}" alt="รูปอาหาร"></div>`;
   openSheet(`${shot}<div id="fbody"></div>`, root => {
     const body = root.querySelector('#fbody'), scan = root.querySelector('#fscan');
@@ -867,11 +871,15 @@ $('fpick').addEventListener('change', async e => {
         <div class="tile"><b class="num">${nf(r.carbs)} ก.</b><span>คาร์บ</span></div><div class="tile"><b class="num">${nf(r.fat)} ก.</b><span>ไขมัน</span></div></div>
         <ul class="fres" style="margin:12px 0">${r.items.map(it => `<li><div>${esc(it.name)}<br><span>${esc(it.portion)}</span></div><div class="num" style="text-align:right;white-space:nowrap">${nf(it.kcal)} kcal<br><span>P ${nf(it.protein)} ก.</span></div></li>`).join('')}</ul>
         ${verdict({ p: Math.round(r.protein) })}<p style="margin:14px 0">${esc(r.tip)}</p>
+        <p class="sm muted" style="margin-bottom:8px">มื้อนี้คือ</p>
+        <div class="seg" id="fmeal" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">${[['lunch', 'มื้อเที่ยง'], ['dinner', 'มื้อเย็น'], ['snack', 'ของว่าง']].map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join('')}</div>
         <button class="btn full press" id="fsave">บันทึกมื้อนี้</button>`;
+      body.querySelector('#fmeal').onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) return; meal = b.dataset.m; buzz(6); body.querySelectorAll('#fmeal button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
       body.querySelector('#fsave').onclick = () => {
         const D = day(), t = new Date();
-        (D.food ||= []).push({ t: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), title: r.title, kcal: Math.round(r.kcal), protein: Math.round(r.protein), carbs: Math.round(r.carbs), fat: Math.round(r.fat), items: r.items });
-        save(); beep(760); buzz(15); closeSheet(); renderLog();
+        (D.food ||= []).push({ t: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), m: meal, title: r.title, kcal: Math.round(r.kcal), protein: Math.round(r.protein), carbs: Math.round(r.carbs), fat: Math.round(r.fat), items: r.items });
+        const got = syncMeal(meal);
+        save(); beep(760); buzz(15); closeSheet(); renderLog(); renderChecks(); renderStats(); renderBadges(); if (got) xpToast();
       };
     };
     ask();
