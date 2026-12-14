@@ -168,14 +168,26 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 .verdict{display:flex;gap:10px;align-items:flex-start;border-radius:18px;padding:12px 14px;margin-top:12px;background:#ff6a2b14}
 .verdict.ok{background:#22c55e1a}
 .verdict b{font-family:Prompt}
-.mac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mac{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .mac div{background:var(--s2);border-radius:16px;padding:10px 6px;text-align:center}
-.mac b{display:block;font:600 18px Prompt,sans-serif}
+.mac b{display:block;font:600 17px Prompt,sans-serif}
+.mac span{white-space:nowrap}
 .mac span{font-size:12px;color:var(--muted)}
 .flog .mrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .flog .mrow .sm{display:flex;justify-content:space-between}
 .fbar .c{background:linear-gradient(90deg,#facc15,#f59e0b)}
 .fbar .f{background:linear-gradient(90deg,#a78bfa,#ec4899)}
+.fbar .fb{background:linear-gradient(90deg,#16a34a,#a3e635)}
+.flog .mrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fib{margin-bottom:14px}
+.fib .fbar{background:var(--s2)}
+.fxr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.fxr .tx{flex:1;min-width:0}
+.fxr .tx b{display:block;font-weight:600;font-size:15px}
+.fxr .n{min-width:22px;text-align:center;font:600 17px Prompt,sans-serif}
+.fxr .st{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-size:20px;font-weight:600}
+.fxr .st.p{background:linear-gradient(135deg,#16a34a,#a3e635);color:#fff}
+.fmenu{opacity:.85}
 .gear{height:34px;padding:0 12px;border-radius:99px;background:#ffffff1f;color:#fff;font-size:13px;font-weight:600}
 .meal.pick{border-color:var(--or)}
 .meal.hi{transform:scale(1.03);border-color:var(--vi)}
@@ -347,6 +359,7 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
   <!-- FOOD -->
   <section class="page" id="p-food">
     <div class="card dark flog" id="flog"></div>
+    <div class="card fib" id="fib"></div>
     <input type="file" id="fpick" accept="image/*" hidden>
     <div class="mday"><span class="sm muted">วันนี้กินกี่มื้อ</span><div class="seg" role="group" aria-label="จำนวนมื้อวันนี้" id="mday"><button data-n="2">2 มื้อ</button><button data-n="3">3 มื้อ</button></div></div>
     <div class="seg" role="group" aria-label="มื้อ" id="mseg"></div>
@@ -441,7 +454,7 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'wlp-v1';
-const APP_V = 12; // bump together with CACHE in sw.js on every release
+const APP_V = 13; // bump together with CACHE in sw.js on every release
 let latestV = 0, lastCheck = 0;
 let START = '', SKG = 0;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -556,35 +569,35 @@ $('sbd').addEventListener('click', () => { if (!locked) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !locked) closeSheet(); });
 
 /* data */
-// Nutrition per menu = estimates for typical Thai shop portions (kcal, protein/carbs/fat in grams).
+// Nutrition per menu = estimates for typical Thai shop portions (kcal, protein/carbs/fat/fiber in grams).
 const MEALS = {
   lunch: [
-    { n: 'ข้าวกะเพราอกไก่ (พิเศษ) + ไข่ดาว + ไข่ต้ม', t: 'ร้านตามสั่ง', kc: 620, p: 60, c: 35, f: 26, k: 'plate', tip: 'ต้องสั่ง "พิเศษ" ถ้าธรรมดาโปรตีนเหลือราว 45 ก. บอก "น้ำมันน้อย ไม่หวาน" ข้าว 1.5 ทัพพีพอ' },
-    { n: 'ข้าวมันไก่ต้ม ไม่เอาหนัง เพิ่มเนื้อ + ไข่ต้ม', t: 'ร้านข้าวมันไก่', kc: 570, p: 50, c: 43, f: 21, k: 'chicken', tip: 'ขอข้าวขาวแทนข้าวมันได้ ลดไขมันราว 8 ก. น้ำจิ้มพอประมาณ' },
-    { n: 'อกไก่ย่าง 2 ชิ้น + ไข่ต้ม 2 + ข้าวกล้อง + นมจืด', t: 'เซเว่น · 5 นาทีจบ', kc: 720, p: 71, c: 56, f: 24, k: 'box', tip: 'เหมาะกับวันรีบที่สุด และเป็นเมนูที่นับโปรตีนได้แม่นที่สุด เพราะดูจากฉลากได้' },
-    { n: 'ข้าวหมูแดง (พิเศษ) น้ำราดน้อย + ไข่ต้ม 2', t: 'ร้านข้าวหมูแดง', kc: 680, p: 57, c: 60, f: 24, k: 'plate', tip: 'ต้องสั่งพิเศษ จานธรรมดาโปรตีนแค่ราว 37 ก. เลี่ยงหมูกรอบ ไขมันสูงมาก' },
-    { n: 'สเต๊กอกไก่หรือปลา + มันอบ + ไข่ต้ม', t: 'ร้านสเต๊ก', kc: 590, p: 66, c: 40, f: 18, k: 'steak', tip: 'ซอสแยก เลือกมันอบแทนเฟรนช์ฟรายส์' }
+    { n: 'ข้าวกะเพราอกไก่ (พิเศษ) + ไข่ดาว + ไข่ต้ม', t: 'ร้านตามสั่ง', kc: 620, p: 60, c: 35, f: 26, fb: 2, k: 'plate', tip: 'ต้องสั่ง "พิเศษ" ถ้าธรรมดาโปรตีนเหลือราว 45 ก. บอก "น้ำมันน้อย ไม่หวาน" ข้าว 1.5 ทัพพีพอ' },
+    { n: 'ข้าวมันไก่ต้ม ไม่เอาหนัง เพิ่มเนื้อ + ไข่ต้ม', t: 'ร้านข้าวมันไก่', kc: 570, p: 50, c: 43, f: 21, fb: 1, k: 'chicken', tip: 'ขอข้าวขาวแทนข้าวมันได้ ลดไขมันราว 8 ก. น้ำจิ้มพอประมาณ' },
+    { n: 'อกไก่ย่าง 2 ชิ้น + ไข่ต้ม 2 + ข้าวกล้อง + นมจืด', t: 'เซเว่น · 5 นาทีจบ', kc: 720, p: 71, c: 56, f: 24, fb: 3, k: 'box', tip: 'เหมาะกับวันรีบที่สุด และเป็นเมนูที่นับโปรตีนได้แม่นที่สุด เพราะดูจากฉลากได้' },
+    { n: 'ข้าวหมูแดง (พิเศษ) น้ำราดน้อย + ไข่ต้ม 2', t: 'ร้านข้าวหมูแดง', kc: 680, p: 57, c: 60, f: 24, fb: 1, k: 'plate', tip: 'ต้องสั่งพิเศษ จานธรรมดาโปรตีนแค่ราว 37 ก. เลี่ยงหมูกรอบ ไขมันสูงมาก' },
+    { n: 'สเต๊กอกไก่หรือปลา + มันอบ + ไข่ต้ม', t: 'ร้านสเต๊ก', kc: 590, p: 66, c: 40, f: 18, fb: 3, k: 'steak', tip: 'ซอสแยก เลือกมันอบแทนเฟรนช์ฟรายส์' }
   ],
   breakfast: [
-    { n: 'อกไก่ 1 ชิ้น + ไข่ต้ม 2 + นมจืด', t: 'เซเว่น · 3 นาทีจบ', kc: 400, p: 43, c: 15, f: 18, k: 'box', tip: 'เร็วที่สุดและนับโปรตีนได้แม่น ดูจากฉลาก' },
-    { n: 'กรีกโยเกิร์ต + กล้วย + เวย์ 1 สกู๊ป', t: 'ทำเองที่บ้าน', kc: 370, p: 40, c: 36, f: 7, k: 'bowl', tip: 'เลือกโยเกิร์ตไม่หวาน กล้วยช่วยให้อิ่มและมีไฟเบอร์' },
-    { n: 'โจ๊กหมูใส่ไข่ หมูเพิ่ม', t: 'ร้านโจ๊ก', kc: 400, p: 32, c: 45, f: 10, k: 'bowl', tip: 'ไม่เอาปาท่องโก๋ สั่งหมูเพิ่มให้โปรตีนขึ้น' },
-    { n: 'ข้าวต้มหมูสับ ใส่ไข่ 2', t: 'ร้านข้าวต้ม', kc: 380, p: 30, c: 40, f: 12, k: 'bowl', tip: 'เบาท้องตอนเช้า เติมนมจืดอีกกล่องจะใกล้เป้าขึ้น' },
-    { n: 'ข้าวเหนียวหมูปิ้ง 3 ไม้ + ไข่ต้ม', t: 'รถเข็นหน้าปากซอย', kc: 500, p: 30, c: 47, f: 20, k: 'plate', tip: 'หมูปิ้งมีน้ำตาลและไขมันสูง กินเป็นครั้งคราว ข้าวเหนียวห่อเล็กห่อเดียว' }
+    { n: 'อกไก่ 1 ชิ้น + ไข่ต้ม 2 + นมจืด', t: 'เซเว่น · 3 นาทีจบ', kc: 400, p: 43, c: 15, f: 18, fb: 0, k: 'box', tip: 'เร็วที่สุดและนับโปรตีนได้แม่น ดูจากฉลาก' },
+    { n: 'กรีกโยเกิร์ต + กล้วย + เวย์ 1 สกู๊ป', t: 'ทำเองที่บ้าน', kc: 370, p: 40, c: 36, f: 7, fb: 3, k: 'bowl', tip: 'เลือกโยเกิร์ตไม่หวาน กล้วยช่วยให้อิ่มและมีไฟเบอร์' },
+    { n: 'โจ๊กหมูใส่ไข่ หมูเพิ่ม', t: 'ร้านโจ๊ก', kc: 400, p: 32, c: 45, f: 10, fb: 1, k: 'bowl', tip: 'ไม่เอาปาท่องโก๋ สั่งหมูเพิ่มให้โปรตีนขึ้น' },
+    { n: 'ข้าวต้มหมูสับ ใส่ไข่ 2', t: 'ร้านข้าวต้ม', kc: 380, p: 30, c: 40, f: 12, fb: 1, k: 'bowl', tip: 'เบาท้องตอนเช้า เติมนมจืดอีกกล่องจะใกล้เป้าขึ้น' },
+    { n: 'ข้าวเหนียวหมูปิ้ง 3 ไม้ + ไข่ต้ม', t: 'รถเข็นหน้าปากซอย', kc: 500, p: 30, c: 47, f: 20, fb: 1, k: 'plate', tip: 'หมูปิ้งมีน้ำตาลและไขมันสูง กินเป็นครั้งคราว ข้าวเหนียวห่อเล็กห่อเดียว' }
   ],
   dinner: [
-    { n: 'ข้าวต้มปลาหรือกุ้ง ใส่ไข่ เนื้อ 2 เท่า', t: 'ร้านข้าวต้ม', kc: 370, p: 43, c: 20, f: 12, k: 'bowl', tip: 'เบาท้องก่อนนอน แต่โปรตีนยังน้อย ต้องเติมของเสริม' },
-    { n: 'ไก่ย่างไม่เอาหนัง + ข้าวเหนียวห่อเล็ก + ต้มแซ่บ', t: 'ร้านไก่ย่าง', kc: 640, p: 70, c: 45, f: 20, k: 'chicken', tip: 'ไก่ครึ่งตัวไม่เอาหนัง ข้าวเหนียวห่อเล็กห่อเดียว ต้มแซ่บน้ำใสช่วยให้อิ่ม' },
-    { n: 'สุกี้น้ำ เน้นเนื้อ ไข่ ทะเล วุ้นเส้นนิดเดียว', t: 'ร้านสุกี้', kc: 470, p: 50, c: 36, f: 14, k: 'bowl', tip: 'สั่งเนื้อเพิ่มอีกจาน น้ำจิ้มมีน้ำตาล ใช้แค่พอแตะ' },
-    { n: 'ต้มยำน้ำใส + ข้าว 1.5 ทัพพี + ไข่เจียว', t: 'ร้านตามสั่ง', kc: 490, p: 37, c: 32, f: 24, k: 'plate', tip: 'เปลี่ยนไข่เจียวเป็นไข่ต้ม 2 ฟอง ลดไขมันราว 10 ก.' },
-    { n: 'ก๋วยเตี๋ยวน้ำใส ไข่ เนื้อ 2 เท่า + อกไก่', t: 'ร้านก๋วยเตี๋ยว + เซเว่น', kc: 520, p: 58, c: 40, f: 13, k: 'bowl', tip: 'เส้นเล็กหรือหมี่ ไม่เติมน้ำตาล ไม่ซดน้ำหมด' }
+    { n: 'ข้าวต้มปลาหรือกุ้ง ใส่ไข่ เนื้อ 2 เท่า', t: 'ร้านข้าวต้ม', kc: 370, p: 43, c: 20, f: 12, fb: 1, k: 'bowl', tip: 'เบาท้องก่อนนอน แต่โปรตีนยังน้อย ต้องเติมของเสริม' },
+    { n: 'ไก่ย่างไม่เอาหนัง + ข้าวเหนียวห่อเล็ก + ต้มแซ่บ', t: 'ร้านไก่ย่าง', kc: 640, p: 70, c: 45, f: 20, fb: 2, k: 'chicken', tip: 'ไก่ครึ่งตัวไม่เอาหนัง ข้าวเหนียวห่อเล็กห่อเดียว ต้มแซ่บน้ำใสช่วยให้อิ่ม' },
+    { n: 'สุกี้น้ำ เน้นเนื้อ ไข่ ทะเล วุ้นเส้นนิดเดียว', t: 'ร้านสุกี้', kc: 470, p: 50, c: 36, f: 14, fb: 2, k: 'bowl', tip: 'สั่งเนื้อเพิ่มอีกจาน น้ำจิ้มมีน้ำตาล ใช้แค่พอแตะ' },
+    { n: 'ต้มยำน้ำใส + ข้าว 1.5 ทัพพี + ไข่เจียว', t: 'ร้านตามสั่ง', kc: 490, p: 37, c: 32, f: 24, fb: 2, k: 'plate', tip: 'เปลี่ยนไข่เจียวเป็นไข่ต้ม 2 ฟอง ลดไขมันราว 10 ก.' },
+    { n: 'ก๋วยเตี๋ยวน้ำใส ไข่ เนื้อ 2 เท่า + อกไก่', t: 'ร้านก๋วยเตี๋ยว + เซเว่น', kc: 520, p: 58, c: 40, f: 13, fb: 1, k: 'bowl', tip: 'เส้นเล็กหรือหมี่ ไม่เติมน้ำตาล ไม่ซดน้ำหมด' }
   ]
 };
 // protein add-ons to close a gap, smallest first: [label, protein g, kcal]
 const ADDS = [['ไข่ต้ม 1 ฟอง', 6, 70], ['นมจืด 1 กล่อง', 7, 140], ['ไข่ต้ม 1 + นมจืด 1', 13, 210], ['อกไก่เซเว่น 1 ชิ้น หรือเวย์ 1 สกู๊ป', 24, 120], ['อกไก่ 1 ชิ้น + ไข่ต้ม 1', 30, 190], ['อกไก่ 1 ชิ้น + เวย์ 1 สกู๊ป', 48, 240]];
 const addFor = gap => gap <= 0 ? null : ADDS.find(a => a[1] >= gap) || ADDS[ADDS.length - 1];
 // nutrition goals (editable in the food tab); carbs = what's left of kcal after protein and fat
-const GOALS = () => { const g = Object.assign({ kcal: 1900, p: 140, f: 60, meals: 2 }, S.goals || {}); g.meals = g.meals === 3 ? 3 : 2; g.c = Math.max(0, Math.round((g.kcal - g.p * 4 - g.f * 9) / 4)); return g; };
+const GOALS = () => { const g = Object.assign({ kcal: 1900, p: 140, f: 60, fib: 25, meals: 2 }, S.goals || {}); g.meals = g.meals === 3 ? 3 : 2; g.c = Math.max(0, Math.round((g.kcal - g.p * 4 - g.f * 9) / 4)); return g; };
 // meals per day: 2 (เที่ยง + เย็น) or 3 (+ เช้า). Today follows its own setting, else the default in goals; past days without one were 2-meal days
 const MEAL_TH = { breakfast: 'มื้อเช้า', lunch: 'มื้อเที่ยง', dinner: 'มื้อเย็น', snack: 'ของว่าง' };
 const mealsOn = D => { const n = (D && D.meals) || (D === S.days[today] ? GOALS().meals : 2); return n === 3 ? 3 : 2; };
@@ -775,7 +788,7 @@ $('mday').addEventListener('click', e => {
   D.meals = n; if (n === 3 && new Date().getHours() < 10) tab = 'breakfast';
   buzz(8); save(); renderFood(); renderChecks(); renderStats(); renderBadges();
 });
-const macroTiles = (kc, p, c, f) => `<div class="mac"><div><b class="num">${nf(kc)}</b><span>kcal</span></div><div><b class="num">${nf(p)}</b><span>โปรตีน ก.</span></div><div><b class="num">${nf(c)}</b><span>คาร์บ ก.</span></div><div><b class="num">${nf(f)}</b><span>ไขมัน ก.</span></div></div>`;
+const macroTiles = (kc, p, c, f, fb) => `<div class="mac"><div><b class="num">${nf(kc)}</b><span>kcal</span></div><div><b class="num">${nf(p)}</b><span>โปรตีน ก.</span></div><div><b class="num">${nf(c)}</b><span>คาร์บ ก.</span></div><div><b class="num">${nf(f)}</b><span>ไขมัน ก.</span></div><div><b class="num">${nf(fb)}</b><span>ไฟเบอร์ ก.</span></div></div>`;
 function verdict(m) {
   const pm = perMeal(), gap = pm.p - m.p, a = addFor(gap);
   if (!a) return `<div class="verdict ok"><span>✅</span><div><b>ถึงเป้าจริง</b><br><span class="sm">โปรตีน ${m.p} ก. จากเป้ามื้อละ ${pm.p} ก.</span></div></div>`;
@@ -787,7 +800,7 @@ $('meallist').addEventListener('click', e => {
   const i = +b.dataset.i, m = MEALS[tab][i], picked = day()[tab] === i; buzz(6);
   openSheet(`<div style="background:var(--s2);border-radius:22px;padding:8px">${mealSvg(m.k)}</div>
     <p class="sm muted" style="margin-top:14px">${MEAL_TH[tab]} · ${esc(m.t)}</p><h2 style="font-size:22px;margin:4px 0 12px">${esc(m.n)}</h2>
-    ${macroTiles(m.kc, m.p, m.c, m.f)}${verdict(m)}
+    ${macroTiles(m.kc, m.p, m.c, m.f, m.fb)}${verdict(m)}
     <p style="margin:14px 0">${esc(m.tip)}</p>
     <button class="btn full press" id="mpick">${picked ? 'ยกเลิกเมนูนี้' : 'เลือกเมนูนี้'}</button>`,
     root => root.querySelector('#mpick').addEventListener('click', () => { pickMeal(i, !picked); beep(picked ? 400 : 760); buzz(12); closeSheet(); }));
@@ -807,19 +820,47 @@ $('spin').addEventListener('click', () => {
 /* photo food log: Claude estimates kcal/protein through the food-kcal edge function */
 const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const nf = n => Math.round(n || 0).toLocaleString('en-US');
+// quick-add fiber sources (no vegetables): [id, name, fiber g, kcal, protein, carbs, fat]
+const FIBX = [['psy', 'ไซเลียมฮัสก์ 1 ช้อนชา (5 ก.)', 4, 20, 0, 5, 0], ['fruit', 'ผลไม้ 1 ส่วน', 3, 60, 1, 15, 0], ['nuts', 'ถั่ว/อัลมอนด์ 1 กำมือ', 3, 160, 6, 6, 14], ['oat', 'ข้าวโอ๊ต ½ ถ้วย', 4, 150, 5, 27, 3]];
+// day totals = photo logs + picked menus for meals without a photo + fiber quick-adds
+function dayTotals(D = day()) {
+  const t = { kcal: 0, p: 0, c: 0, f: 0, fb: 0 }, F = D.food || [];
+  const add = (kc, p, c, f, fb, n = 1) => { t.kcal += kc * n; t.p += p * n; t.c += c * n; t.f += f * n; t.fb += fb * n; };
+  F.forEach(x => add(x.kcal || 0, x.protein || 0, x.carbs || 0, x.fat || 0, x.fiber || 0));
+  MEAL_KEYS(D).forEach(k => { const m = D[k] != null && MEALS[k][D[k]]; if (m && !F.some(x => x.m === k)) add(m.kc, m.p, m.c, m.f, m.fb || 0); });
+  FIBX.forEach(([id, , fb, kc, p, c, f]) => add(kc, p, c, f, fb, (D.fx && D.fx[id]) || 0));
+  return t;
+}
+function renderFib() {
+  const D = day(), G = GOALS(), t = dayTotals(D), fromFood = t.fb - FIBX.reduce((a, x) => a + ((D.fx && D.fx[x[0]]) || 0) * x[2], 0);
+  $('fib').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline"><h3>ไฟเบอร์วันนี้</h3><span><b class="num" style="font:600 22px Prompt,sans-serif">${nf(t.fb)}</b> <span class="muted">/ ${G.fib} ก.</span></span></div>
+    <div class="fbar"><i class="fb" style="width:${Math.min(100, t.fb / G.fib * 100)}%"></i></div>
+    <p class="sm muted" style="margin:6px 0 8px">${t.fb >= G.fib ? '✅ ถึงเป้าแล้ว ดื่มน้ำตามให้พอ' : `ขาดอีก ${nf(G.fib - t.fb)} ก.`} · จากมื้ออาหาร ${nf(fromFood)} ก.</p>
+    ${FIBX.map(([id, n, fb, kc]) => { const c = (D.fx && D.fx[id]) || 0; return `<div class="fxr"><div class="tx"><b>${n}</b><span class="sm muted">ไฟเบอร์ ${fb} ก. · ${kc} kcal</span></div><button class="st press" data-fx="${id}" data-d="-1" aria-label="ลด ${n}"${c ? '' : ' disabled style="opacity:.4"'}>−</button><span class="n num">${c}</span><button class="st p press" data-fx="${id}" data-d="1" aria-label="เพิ่ม ${n}">+</button></div>`; }).join('')}`;
+}
+$('fib').addEventListener('click', e => {
+  const b = e.target.closest('[data-fx]'); if (!b) return;
+  const D = day(), id = b.dataset.fx, fx = (D.fx ||= {}), was = dayTotals(D).fb;
+  fx[id] = Math.max(0, (fx[id] || 0) + +b.dataset.d); save(); buzz(8);
+  if (+b.dataset.d > 0) { beep(660, .08); const G = GOALS(), now = dayTotals(D).fb; if (was < G.fib && now >= G.fib) { const r = b.getBoundingClientRect(); toast('ไฟเบอร์ครบ!', r.left - 60, r.top - 10); } }
+  renderLog();
+});
 function renderLog() {
-  const F = day().food || [], G = GOALS(), sum = key => F.reduce((a, f) => a + (f[key] || 0), 0);
-  const k = sum('kcal'), p = sum('protein'), c = sum('carbs'), fa = sum('fat');
+  const D = day(), F = D.food || [], G = GOALS(), T = dayTotals(D);
+  const k = T.kcal, p = T.p, c = T.c, fa = T.f;
+  const picked = MEAL_KEYS(D).filter(m => D[m] != null && MEALS[m][D[m]] && !F.some(x => x.m === m)).map(m => ({ m, x: MEALS[m][D[m]] }));
   const bar = (cls, v, g) => `<div class="fbar"><i class="${cls}" style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></div>`;
   $('flog').innerHTML = `<div class="row"><div style="flex:1"><span class="sm muted">กินไปแล้ววันนี้ <button class="gear press" id="fgoal" style="margin-left:6px">ตั้งเป้า</button></span><div style="margin-top:4px"><b class="big num">${nf(k)}</b> <span class="muted">/ ${nf(G.kcal)} kcal</span></div></div>
       <button class="btn cam press" id="fcam" aria-label="ถ่ายรูปอาหาร">${CAM}</button></div>
     <div class="fbar${k > G.kcal ? ' over' : ''}"><i class="k" style="width:${Math.min(100, k / G.kcal * 100)}%"></i></div>
     <div class="mrow"><div><div class="sm"><span>โปรตีน</span><span class="num">${nf(p)}/${G.p}</span></div>${bar('p', p, G.p)}</div>
       <div><div class="sm"><span>คาร์บ</span><span class="num">${nf(c)}/${G.c}</span></div>${bar('c', c, G.c)}</div>
-      <div><div class="sm"><span>ไขมัน</span><span class="num">${nf(fa)}/${G.f}</span></div>${bar('f', fa, G.f)}</div></div>
-    ${F.length && p < G.p ? `<p class="sm" style="margin-top:10px;color:#b4bdd3">โปรตีนยังขาด ${nf(G.p - p)} ก. วันนี้</p>` : ''}
-    ${F.length ? `<div class="fitems">${F.map((f, i) => `<div class="fitem"><div class="tx"><b>${esc(f.title)}</b><span class="sm muted">${esc(f.t)} · ${nf(f.kcal)} kcal · โปรตีน ${nf(f.protein)} ก.</span></div><button class="del press" data-del="${i}" aria-label="ลบ ${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}</div>`
-      : '<p class="sm muted" style="margin-top:12px">ถ่ายรูปอาหารก่อนกิน AI จะประเมินแคลอรี่และโปรตีนให้</p>'}`;
+      <div><div class="sm"><span>ไขมัน</span><span class="num">${nf(fa)}/${G.f}</span></div>${bar('f', fa, G.f)}</div>
+      <div><div class="sm"><span>ไฟเบอร์</span><span class="num">${nf(T.fb)}/${G.fib}</span></div>${bar('fb', T.fb, G.fib)}</div></div>
+    ${(F.length || picked.length) && p < G.p ? `<p class="sm" style="margin-top:10px;color:#b4bdd3">โปรตีนยังขาด ${nf(G.p - p)} ก. วันนี้</p>` : ''}
+    ${F.length || picked.length ? `<div class="fitems">${picked.map(({ m, x }) => `<div class="fitem fmenu"><div class="tx"><b>${esc(x.n)}</b><span class="sm muted">${MEAL_TH[m]} · เมนูที่เลือก · ${nf(x.kc)} kcal · โปรตีน ${x.p} ก.</span></div></div>`).join('')}${F.map((f, i) => `<div class="fitem"><div class="tx"><b>${esc(f.title)}</b><span class="sm muted">${esc(f.t)} · ${nf(f.kcal)} kcal · โปรตีน ${nf(f.protein)} ก.</span></div><button class="del press" data-del="${i}" aria-label="ลบ ${esc(f.title)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}</div>`
+      : '<p class="sm muted" style="margin-top:12px">ถ่ายรูปอาหารก่อนกิน หรือเลือกเมนูด้านล่าง แอปจะรวมสารอาหารให้</p>'}`;
+  renderFib();
 }
 $('flog').addEventListener('click', e => {
   const d = e.target.closest('[data-del]');
@@ -832,11 +873,12 @@ $('flog').addEventListener('click', e => {
 });
 function goalSheet() {
   const g = GOALS();
-  openSheet(`<h2 style="font-size:24px">เป้าโภชนาการ</h2><p class="sm muted" style="margin-bottom:12px">ค่าเริ่มต้นมาจากแผนของคุณ: 1,800–2,000 kcal โปรตีน 130–150 ก./วัน · วันไหนอยากกินต่างจากปกติ ปรับ "วันนี้กินกี่มื้อ" ในแท็บอาหาร</p>
+  openSheet(`<h2 style="font-size:24px">เป้าโภชนาการ</h2><p class="sm muted" style="margin-bottom:12px">ค่าเริ่มต้นมาจากแผนของคุณ: 1,800–2,000 kcal โปรตีน 130–150 ก. ไฟเบอร์ 25–30 ก./วัน · วันไหนอยากกินต่างจากปกติ ปรับ "วันนี้กินกี่มื้อ" ในแท็บอาหาร</p>
     <form id="gf"><div class="fld">
       <label>แคลอรี่ต่อวัน (kcal)<input class="inp" type="number" inputmode="numeric" id="gk" min="1000" max="4000" step="50" value="${g.kcal}" required></label>
       <label>โปรตีนต่อวัน (ก.)<input class="inp" type="number" inputmode="numeric" id="gp" min="40" max="300" step="5" value="${g.p}" required></label>
       <label>ไขมันต่อวัน (ก.)<input class="inp" type="number" inputmode="numeric" id="gfat" min="20" max="200" step="5" value="${g.f}" required></label>
+      <label>ไฟเบอร์ต่อวัน (ก.)<input class="inp" type="number" inputmode="numeric" id="gfib" min="10" max="60" step="1" value="${g.fib}" required></label>
       <label>มื้อต่อวัน (ค่าปกติ)<select class="inp" id="gm"><option value="2"${g.meals === 2 ? ' selected' : ''}>2 มื้อ · เที่ยง เย็น</option><option value="3"${g.meals === 3 ? ' selected' : ''}>3 มื้อ · เช้า เที่ยง เย็น</option></select></label>
     </div><p class="sm" id="gsum" style="margin:4px 0 14px"></p>
     <button class="btn full press" type="submit">บันทึก</button><p class="msg" id="gmsg"></p></form>`, root => {
@@ -849,7 +891,7 @@ function goalSheet() {
       e.preventDefault();
       const k = v('#gk'), p = v('#gp'), f = v('#gfat');
       if (k - p * 4 - f * 9 < 0) { q('#gmsg').textContent = 'ลดโปรตีนหรือไขมัน หรือเพิ่มแคลอรี่'; return; }
-      S.goals = { kcal: k, p, f, meals: v('#gm') === 3 ? 3 : 2 };
+      S.goals = { kcal: k, p, f, fib: Math.max(10, Math.round(v('#gfib'))), meals: v('#gm') === 3 ? 3 : 2 };
       save(); buzz(15); closeSheet(); renderFood(); renderChecks(); renderStats();
     });
   });
@@ -895,7 +937,7 @@ $('fpick').addEventListener('change', async e => {
       if (!r.is_food) { ask('ไม่เจออาหารในรูปนี้ ลองถ่ายใหม่ให้เห็นจานชัดๆ'); return; }
       body.innerHTML = `<p class="sm muted" style="margin-top:16px">ค่าประมาณจาก AI</p><h2 style="font-size:22px;margin:2px 0 12px">${esc(r.title)}</h2>
         <div class="tiles"><div class="tile"><b class="num" style="font-size:24px">${nf(r.kcal)}</b><span>kcal</span></div><div class="tile"><b class="num" style="font-size:24px">${nf(r.protein)} ก.</b><span>โปรตีน</span></div>
-        <div class="tile"><b class="num">${nf(r.carbs)} ก.</b><span>คาร์บ</span></div><div class="tile"><b class="num">${nf(r.fat)} ก.</b><span>ไขมัน</span></div></div>
+        <div class="tile"><b class="num">${nf(r.carbs)} ก.</b><span>คาร์บ</span></div><div class="tile"><b class="num">${nf(r.fat)} ก.</b><span>ไขมัน</span></div><div class="tile" style="grid-column:span 2"><b class="num">${nf(r.fiber)} ก.</b><span>ไฟเบอร์</span></div></div>
         <ul class="fres" style="margin:12px 0">${r.items.map(it => `<li><div>${esc(it.name)}<br><span>${esc(it.portion)}</span></div><div class="num" style="text-align:right;white-space:nowrap">${nf(it.kcal)} kcal<br><span>P ${nf(it.protein)} ก.</span></div></li>`).join('')}</ul>
         ${verdict({ p: Math.round(r.protein) })}<p style="margin:14px 0">${esc(r.tip)}</p>
         <p class="sm muted" style="margin-bottom:8px">มื้อนี้คือ</p>
@@ -904,7 +946,7 @@ $('fpick').addEventListener('change', async e => {
       body.querySelector('#fmeal').onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) return; meal = b.dataset.m; buzz(6); body.querySelectorAll('#fmeal button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
       body.querySelector('#fsave').onclick = () => {
         const D = day(), t = new Date();
-        (D.food ||= []).push({ t: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), m: meal, title: r.title, kcal: Math.round(r.kcal), protein: Math.round(r.protein), carbs: Math.round(r.carbs), fat: Math.round(r.fat), items: r.items });
+        (D.food ||= []).push({ t: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), m: meal, title: r.title, kcal: Math.round(r.kcal), protein: Math.round(r.protein), carbs: Math.round(r.carbs), fat: Math.round(r.fat), fiber: Math.round(r.fiber || 0), items: r.items });
         const got = syncMeal(meal);
         save(); beep(760); buzz(15); closeSheet(); renderLog(); renderChecks(); renderStats(); renderBadges(); if (got) xpToast();
       };

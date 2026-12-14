@@ -34,9 +34,10 @@ const SCHEMA = {
     protein: { type: "number" },
     carbs: { type: "number" },
     fat: { type: "number" },
+    fiber: { type: "number" },
     tip: { type: "string" },
   },
-  required: ["is_food", "title", "items", "kcal", "protein", "carbs", "fat", "tip"],
+  required: ["is_food", "title", "items", "kcal", "protein", "carbs", "fat", "fiber", "tip"],
   additionalProperties: false,
 };
 
@@ -45,7 +46,7 @@ const SYSTEM = `You estimate the nutrition of a meal from one photo, for a Thai 
 Identify every food and drink visible, judge each portion from the plate, bowl, cutlery and packaging,
 and give your best single estimate (not a range) of kcal and grams of protein for each item, using
 typical Thai recipes and street-food portions, including cooking oil, coconut milk, sugar and sauces.
-kcal/protein/carbs/fat are totals for everything in the photo, in kcal and grams.
+kcal/protein/carbs/fat/fiber are totals for everything in the photo, in kcal and grams (fiber = dietary fiber).
 Write title, item names, portions and tip in Thai. title: a short name for the meal.
 tip: one short, practical sentence about this meal for fat loss (e.g. how to raise protein or cut oil).
 If the user adds a note (e.g. ate half, extra rice), apply it. If the photo shows no food or drink,
