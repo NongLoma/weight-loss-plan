@@ -391,7 +391,64 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const blank = () => ({ days: {}, weights: [], goal: 0, profile: null });
 let S = Object.assign(blank(), load());
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// save(): a user edit — stamps the time and queues a cloud push. save(false): local write only.
+const save = (edit = true) => { if (edit) S._t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (edit) cloudPush(); };
+
+/* cloud sync: Supabase, one JSON row per signed-in user, newest _t wins */
+const SB_URL = 'https://kkacogmxnimcwinkmany.supabase.co', SB_KEY = 'sb_publishable_VMIQbo31AE8Ncqco4AR5MA_3Jj3j3w4';
+const cloud = { sb: null, user: null, timer: 0, busy: false, last: localStorage.getItem('wlp-synced') || '', err: '', ui: null };
+const cloudReady = new Promise(res => {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  s.onload = () => { try { cloud.sb = supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'wlp-auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); } catch (e) {} res(cloud.sb); };
+  s.onerror = () => res(null);
+  document.head.appendChild(s);
+});
+const cloudUI = () => { if (cloud.ui && cloud.ui.isConnected) cloud.ui.render(); };
+const stamp = () => { cloud.last = new Date().toISOString(); localStorage.setItem('wlp-synced', cloud.last); cloud.err = ''; cloudUI(); };
+function cloudPush(now) {
+  if (!cloud.user || !S.profile) return;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(async () => {
+    const { error } = await cloud.sb.from('wlp_sync').upsert({ user_id: cloud.user.id, data: S, updated_at: new Date().toISOString() });
+    if (error) { cloud.err = 'ซิงก์ไม่สำเร็จ จะลองใหม่ภายหลัง'; cloudUI(); } else stamp();
+  }, now ? 0 : 1200);
+}
+function adopt(r) {
+  S = Object.assign(blank(), r); save(false);
+  if (S.profile) { closeSheet(); boot(); }
+  toast('โหลดข้อมูลจากคลาวด์แล้ว', innerWidth / 2 - 90, innerHeight / 2);
+}
+async function cloudPull() {
+  if (!cloud.user || cloud.busy) return;
+  cloud.busy = true;
+  try {
+    const { data, error } = await cloud.sb.from('wlp_sync').select('data').maybeSingle();
+    if (error) { cloud.err = 'เชื่อมต่อคลาวด์ไม่ได้'; cloudUI(); return; }
+    const r = data && data.data, lt = S._t || 0, rt = (r && r._t) || 0;
+    const first = localStorage.getItem('wlp-uid') !== cloud.user.id;
+    localStorage.setItem('wlp-uid', cloud.user.id);
+    if (!r) { if (S.profile) cloudPush(true); else stamp(); return; }
+    if (first && S.profile && lt !== rt) {
+      // this device already has its own data: let the user pick which copy to keep
+      if (confirm('พบข้อมูลในคลาวด์อยู่แล้ว\n\nตกลง = ใช้ข้อมูลจากคลาวด์ (แทนที่ข้อมูลในเครื่องนี้)\nยกเลิก = ใช้ข้อมูลในเครื่องนี้ (อัปโหลดทับคลาวด์)')) adopt(r);
+      else { S._t = Date.now(); save(false); cloudPush(true); return; }
+    } else if (rt > lt) adopt(r);
+    else if (lt > rt) { cloudPush(true); return; }
+    stamp();
+  } finally { cloud.busy = false; }
+}
+cloudReady.then(sb => {
+  if (!sb) return;
+  sb.auth.onAuthStateChange((ev, ses) => {
+    const was = cloud.user && cloud.user.id;
+    cloud.user = (ses && ses.user) || null;
+    if (cloud.user && cloud.user.id !== was) setTimeout(cloudPull, 0);
+    cloudUI();
+  });
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudPull(); });
+addEventListener('online', () => cloudPull());
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -839,11 +896,50 @@ function applyProfile() {
   S.weights = S.weights.filter(w => w.d !== START && w.d >= START); S.weights.push({ d: START, kg: SKG });
   weeks = Math.max(0, Math.floor((parse(today) - parse(START)) / 6048e5));
   stepGoal = Math.min(10000, 6000 + weeks * 1000);
-  save();
+  save(false);
+}
+function syncBox(el) {
+  let email = localStorage.getItem('wlp-email') || '', sent = false, msg = '', wait = false;
+  const hm = d => fmt(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const head = '<h3>ซิงก์ข้ามเครื่อง</h3>';
+  const render = () => {
+    if (!cloud.sb) { el.innerHTML = head + `<p class="sm muted">${navigator.onLine ? 'กำลังโหลด…' : 'ออฟไลน์อยู่ ต่อเน็ตแล้วเปิดแอปใหม่'}</p>`; return; }
+    if (cloud.user) {
+      el.innerHTML = head + `<p class="sm muted" style="margin-bottom:10px">เชื่อมกับ <b style="color:var(--ink)">${esc(cloud.user.email || '')}</b><br>ซิงก์ล่าสุด ${cloud.last ? hm(new Date(cloud.last)) : '—'}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost press" id="synow">ซิงก์ตอนนี้</button><button class="btn ghost press" id="sout">ออกจากระบบ</button></div><p class="msg">${esc(cloud.err)}</p>`;
+      el.querySelector('#synow').onclick = () => { buzz(6); cloudPull(); };
+      el.querySelector('#sout').onclick = async () => { await cloud.sb.auth.signOut({ scope: 'local' }); localStorage.removeItem('wlp-uid'); cloud.user = null; render(); };
+      return;
+    }
+    el.innerHTML = head + `<p class="sm muted" style="margin-bottom:10px">ล็อกอินด้วยอีเมลเดียวกันทุกเครื่อง ข้อมูลจะตรงกันเอง</p>
+      <form id="otp" style="display:grid;gap:8px">${sent
+        ? `<p class="sm">ส่งรหัสไปที่ <b>${esc(email)}</b> แล้ว กรอกรหัสจากอีเมล (หรือกดลิงก์ในอีเมลบนเครื่องนี้)</p><input class="inp" id="ocode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="รหัสจากอีเมล" required>
+           <div style="display:flex;gap:8px"><button class="btn press" type="submit" ${wait ? 'disabled' : ''}>ยืนยัน</button><button class="btn ghost press" type="button" id="oback">เปลี่ยนอีเมล</button></div>`
+        : `<input class="inp" id="oemail" type="email" inputmode="email" autocomplete="email" placeholder="อีเมลของคุณ" value="${esc(email)}" required>
+           <button class="btn ghost press" type="submit" ${wait ? 'disabled' : ''}>ส่งรหัสเข้าอีเมล</button>`}</form><p class="msg">${esc(msg)}</p>`;
+    const f = el.querySelector('#otp');
+    if (sent) el.querySelector('#oback').onclick = () => { sent = false; msg = ''; render(); };
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); if (wait) return;
+      wait = true; msg = '';
+      if (!sent) {
+        email = el.querySelector('#oemail').value.trim(); localStorage.setItem('wlp-email', email); render();
+        const { error } = await cloud.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+        wait = false; if (error) msg = 'ส่งไม่สำเร็จ: ' + error.message; else sent = true;
+      } else {
+        const token = el.querySelector('#ocode').value.replace(/\D/g, ''); render();
+        const { error } = await cloud.sb.auth.verifyOtp({ email, token, type: 'email' });
+        wait = false; if (error) msg = 'รหัสไม่ถูกหรือหมดอายุ ลองขอรหัสใหม่'; else { sent = false; buzz(15); }
+      }
+      render();
+    });
+  };
+  el.render = render; cloud.ui = el; render();
+  cloudReady.then(() => cloudUI());
 }
 function settings(first) {
   const p = S.profile || {};
-  openSheet(`<h2 style="font-size:24px">${first ? 'เริ่มภารกิจ' : 'ตั้งค่า'}</h2><p class="sm muted">${first ? 'กรอกจากเครื่องชั่งของคุณ ' : ''}ข้อมูลทั้งหมดอยู่ในเครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน</p>
+  openSheet(`<h2 style="font-size:24px">${first ? 'เริ่มภารกิจ' : 'ตั้งค่า'}</h2><p class="sm muted">${first ? 'กรอกจากเครื่องชั่งของคุณ ' : ''}ข้อมูลอยู่ในเครื่องนี้ และอยู่ในบัญชีคลาวด์ของคุณถ้าเปิดซิงก์</p>
     <form id="sf"><div class="fld">
       <label>น้ำหนักเริ่มต้น (กก.)<input class="inp" type="number" inputmode="decimal" id="pstart" step="0.1" min="30" max="300" value="${p.start || ''}" required></label>
       <label>เป้าหมาย (กก.)<input class="inp" type="number" inputmode="decimal" id="pgoal" step="0.5" min="30" max="300" value="${p.goal || ''}" required></label>
@@ -852,6 +948,7 @@ function settings(first) {
       <label>ไขมันช่องท้อง<input class="inp" type="number" inputmode="numeric" id="pvisc" step="1" value="${p.visc || ''}" placeholder="ไม่บังคับ"></label>
       <label class="w2">กล้ามเนื้อ (กก.)<input class="inp" type="number" inputmode="decimal" id="pmus" step="0.1" value="${p.mus || ''}" placeholder="ไม่บังคับ"></label>
     </div><button class="btn full press" type="submit">${first ? 'เริ่มเลย' : 'บันทึก'}</button><p class="msg" id="smsg"></p></form>
+    <div id="syncbox" style="border-top:1px solid var(--line);margin-top:8px;padding-top:16px"></div>
     <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:16px">
       <h3>${first ? 'เคยใช้แล้ว?' : 'สำรองข้อมูล'}</h3><p class="sm muted" style="margin-bottom:10px">${first ? 'นำเข้าไฟล์สำรองจากเครื่องเดิม' : 'เก็บไฟล์ไว้เผื่อเปลี่ยนเครื่องหรือล้างเบราว์เซอร์'}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${first ? '' : '<button class="btn ghost press" id="bkout">ส่งออกไฟล์</button>'}<label class="btn ghost press">นำเข้าไฟล์<input type="file" id="bkin" accept="application/json,.json" hidden></label></div>
@@ -861,6 +958,7 @@ function settings(first) {
       const q = s => root.querySelector(s), n = s => { const v = parseFloat(q(s).value); return v > 0 ? v : null; };
       const back = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
       calInit(root, 'pdate', ymd(back), today);
+      syncBox(q('#syncbox'));
       q('#pstart').addEventListener('input', () => { const v = n('#pstart'); if (v && first) q('#pgoal').value = Math.floor(v * .85 / 5) * 5; });
       q('#sf').addEventListener('submit', e => {
         e.preventDefault();
