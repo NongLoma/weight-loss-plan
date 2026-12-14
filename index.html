@@ -899,7 +899,7 @@ function applyProfile() {
   save(false);
 }
 function syncBox(el) {
-  let email = localStorage.getItem('wlp-email') || '', sent = false, msg = '', wait = false;
+  let email = localStorage.getItem('wlp-email') || '', msg = '', wait = false;
   const hm = d => fmt(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const head = '<h3>ซิงก์ข้ามเครื่อง</h3>';
   const render = () => {
@@ -911,26 +911,18 @@ function syncBox(el) {
       el.querySelector('#sout').onclick = async () => { await cloud.sb.auth.signOut({ scope: 'local' }); localStorage.removeItem('wlp-uid'); cloud.user = null; render(); };
       return;
     }
-    el.innerHTML = head + `<p class="sm muted" style="margin-bottom:10px">ล็อกอินด้วยอีเมลเดียวกันทุกเครื่อง ข้อมูลจะตรงกันเอง</p>
-      <form id="otp" style="display:grid;gap:8px">${sent
-        ? `<p class="sm">ส่งรหัสไปที่ <b>${esc(email)}</b> แล้ว กรอกรหัสจากอีเมล (หรือกดลิงก์ในอีเมลบนเครื่องนี้)</p><input class="inp" id="ocode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="รหัสจากอีเมล" required>
-           <div style="display:flex;gap:8px"><button class="btn press" type="submit" ${wait ? 'disabled' : ''}>ยืนยัน</button><button class="btn ghost press" type="button" id="oback">เปลี่ยนอีเมล</button></div>`
-        : `<input class="inp" id="oemail" type="email" inputmode="email" autocomplete="email" placeholder="อีเมลของคุณ" value="${esc(email)}" required>
-           <button class="btn ghost press" type="submit" ${wait ? 'disabled' : ''}>ส่งรหัสเข้าอีเมล</button>`}</form><p class="msg">${esc(msg)}</p>`;
-    const f = el.querySelector('#otp');
-    if (sent) el.querySelector('#oback').onclick = () => { sent = false; msg = ''; render(); };
-    f.addEventListener('submit', async e => {
+    el.innerHTML = head + `<p class="sm muted" style="margin-bottom:10px">ล็อกอินบัญชีเดียวกันทุกเครื่อง ข้อมูลจะตรงกันเอง</p>
+      <form id="lgn" style="display:grid;gap:8px">
+        <input class="inp" id="lemail" type="email" inputmode="email" autocomplete="username" placeholder="อีเมล" value="${esc(email)}" required>
+        <input class="inp" id="lpass" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" required>
+        <button class="btn ghost press" type="submit" ${wait ? 'disabled' : ''}>${wait ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}</button></form><p class="msg">${esc(msg)}</p>`;
+    el.querySelector('#lgn').addEventListener('submit', async e => {
       e.preventDefault(); if (wait) return;
-      wait = true; msg = '';
-      if (!sent) {
-        email = el.querySelector('#oemail').value.trim(); localStorage.setItem('wlp-email', email); render();
-        const { error } = await cloud.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-        wait = false; if (error) msg = 'ส่งไม่สำเร็จ: ' + error.message; else sent = true;
-      } else {
-        const token = el.querySelector('#ocode').value.replace(/\D/g, ''); render();
-        const { error } = await cloud.sb.auth.verifyOtp({ email, token, type: 'email' });
-        wait = false; if (error) msg = 'รหัสไม่ถูกหรือหมดอายุ ลองขอรหัสใหม่'; else { sent = false; buzz(15); }
-      }
+      email = el.querySelector('#lemail').value.trim(); const password = el.querySelector('#lpass').value;
+      localStorage.setItem('wlp-email', email); wait = true; msg = ''; render();
+      const { error } = await cloud.sb.auth.signInWithPassword({ email, password });
+      wait = false;
+      if (error) msg = /invalid/i.test(error.message) ? 'อีเมลหรือรหัสผ่านไม่ถูก' : 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message; else buzz(15);
       render();
     });
   };
