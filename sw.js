@@ -1,5 +1,5 @@
 // Offline cache: app shell is network-first (so updates arrive), fonts are cache-first.
-const CACHE = 'wlp-v11';
+const CACHE = 'wlp-v12';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

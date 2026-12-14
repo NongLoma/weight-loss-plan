@@ -90,6 +90,10 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 .wc.b{background:linear-gradient(135deg,#2f7bff,#22c3ee)}
 .wc.c{background:linear-gradient(135deg,#8b5cf6,#ec4899)}
 .wc.d{background:linear-gradient(135deg,#16a34a,#a3e635)}
+.wc.e{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.mday{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px}
+.mday .seg{width:180px}
+.mday .seg button{height:36px;font-size:14px}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:2px}
 .dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:width .25s,background .25s}
 .dots i.on{width:20px;background:var(--or)}
@@ -344,7 +348,8 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
   <section class="page" id="p-food">
     <div class="card dark flog" id="flog"></div>
     <input type="file" id="fpick" accept="image/*" hidden>
-    <div class="seg" role="group" aria-label="มื้อ"><button id="tl" aria-pressed="true">มื้อเที่ยง</button><button id="td" aria-pressed="false">มื้อเย็น</button></div>
+    <div class="mday"><span class="sm muted">วันนี้กินกี่มื้อ</span><div class="seg" role="group" aria-label="จำนวนมื้อวันนี้" id="mday"><button data-n="2">2 มื้อ</button><button data-n="3">3 มื้อ</button></div></div>
+    <div class="seg" role="group" aria-label="มื้อ" id="mseg"></div>
     <div class="card spin">
       <div style="flex:1"><h3>ไม่รู้จะกินอะไร?</h3><p class="sm muted">ให้วงล้อช่วยเลือก ทุกเมนูบอกโปรตีนจริงและวิธีเติมให้ถึงเป้า</p></div>
       <button class="btn press" id="spin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>สุ่ม</button>
@@ -436,7 +441,7 @@ h3{font-size:16px;font-weight:600;line-height:1.3}
 {
 const $ = id => document.getElementById(id);
 const KEY = 'wlp-v1';
-const APP_V = 11; // bump together with CACHE in sw.js on every release
+const APP_V = 12; // bump together with CACHE in sw.js on every release
 let latestV = 0, lastCheck = 0;
 let START = '', SKG = 0;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -560,6 +565,13 @@ const MEALS = {
     { n: 'ข้าวหมูแดง (พิเศษ) น้ำราดน้อย + ไข่ต้ม 2', t: 'ร้านข้าวหมูแดง', kc: 680, p: 57, c: 60, f: 24, k: 'plate', tip: 'ต้องสั่งพิเศษ จานธรรมดาโปรตีนแค่ราว 37 ก. เลี่ยงหมูกรอบ ไขมันสูงมาก' },
     { n: 'สเต๊กอกไก่หรือปลา + มันอบ + ไข่ต้ม', t: 'ร้านสเต๊ก', kc: 590, p: 66, c: 40, f: 18, k: 'steak', tip: 'ซอสแยก เลือกมันอบแทนเฟรนช์ฟรายส์' }
   ],
+  breakfast: [
+    { n: 'อกไก่ 1 ชิ้น + ไข่ต้ม 2 + นมจืด', t: 'เซเว่น · 3 นาทีจบ', kc: 400, p: 43, c: 15, f: 18, k: 'box', tip: 'เร็วที่สุดและนับโปรตีนได้แม่น ดูจากฉลาก' },
+    { n: 'กรีกโยเกิร์ต + กล้วย + เวย์ 1 สกู๊ป', t: 'ทำเองที่บ้าน', kc: 370, p: 40, c: 36, f: 7, k: 'bowl', tip: 'เลือกโยเกิร์ตไม่หวาน กล้วยช่วยให้อิ่มและมีไฟเบอร์' },
+    { n: 'โจ๊กหมูใส่ไข่ หมูเพิ่ม', t: 'ร้านโจ๊ก', kc: 400, p: 32, c: 45, f: 10, k: 'bowl', tip: 'ไม่เอาปาท่องโก๋ สั่งหมูเพิ่มให้โปรตีนขึ้น' },
+    { n: 'ข้าวต้มหมูสับ ใส่ไข่ 2', t: 'ร้านข้าวต้ม', kc: 380, p: 30, c: 40, f: 12, k: 'bowl', tip: 'เบาท้องตอนเช้า เติมนมจืดอีกกล่องจะใกล้เป้าขึ้น' },
+    { n: 'ข้าวเหนียวหมูปิ้ง 3 ไม้ + ไข่ต้ม', t: 'รถเข็นหน้าปากซอย', kc: 500, p: 30, c: 47, f: 20, k: 'plate', tip: 'หมูปิ้งมีน้ำตาลและไขมันสูง กินเป็นครั้งคราว ข้าวเหนียวห่อเล็กห่อเดียว' }
+  ],
   dinner: [
     { n: 'ข้าวต้มปลาหรือกุ้ง ใส่ไข่ เนื้อ 2 เท่า', t: 'ร้านข้าวต้ม', kc: 370, p: 43, c: 20, f: 12, k: 'bowl', tip: 'เบาท้องก่อนนอน แต่โปรตีนยังน้อย ต้องเติมของเสริม' },
     { n: 'ไก่ย่างไม่เอาหนัง + ข้าวเหนียวห่อเล็ก + ต้มแซ่บ', t: 'ร้านไก่ย่าง', kc: 640, p: 70, c: 45, f: 20, k: 'chicken', tip: 'ไก่ครึ่งตัวไม่เอาหนัง ข้าวเหนียวห่อเล็กห่อเดียว ต้มแซ่บน้ำใสช่วยให้อิ่ม' },
@@ -572,8 +584,12 @@ const MEALS = {
 const ADDS = [['ไข่ต้ม 1 ฟอง', 6, 70], ['นมจืด 1 กล่อง', 7, 140], ['ไข่ต้ม 1 + นมจืด 1', 13, 210], ['อกไก่เซเว่น 1 ชิ้น หรือเวย์ 1 สกู๊ป', 24, 120], ['อกไก่ 1 ชิ้น + ไข่ต้ม 1', 30, 190], ['อกไก่ 1 ชิ้น + เวย์ 1 สกู๊ป', 48, 240]];
 const addFor = gap => gap <= 0 ? null : ADDS.find(a => a[1] >= gap) || ADDS[ADDS.length - 1];
 // nutrition goals (editable in the food tab); carbs = what's left of kcal after protein and fat
-const GOALS = () => { const g = Object.assign({ kcal: 1900, p: 140, f: 60, meals: 2 }, S.goals || {}); g.c = Math.max(0, Math.round((g.kcal - g.p * 4 - g.f * 9) / 4)); return g; };
-const perMeal = () => { const g = GOALS(); return { p: Math.round(g.p / g.meals), kcal: Math.round(g.kcal / g.meals) }; };
+const GOALS = () => { const g = Object.assign({ kcal: 1900, p: 140, f: 60, meals: 2 }, S.goals || {}); g.meals = g.meals === 3 ? 3 : 2; g.c = Math.max(0, Math.round((g.kcal - g.p * 4 - g.f * 9) / 4)); return g; };
+// meals per day: 2 (เที่ยง + เย็น) or 3 (+ เช้า). Today follows its own setting, else the default in goals; past days without one were 2-meal days
+const MEAL_TH = { breakfast: 'มื้อเช้า', lunch: 'มื้อเที่ยง', dinner: 'มื้อเย็น', snack: 'ของว่าง' };
+const mealsOn = D => { const n = (D && D.meals) || (D === S.days[today] ? GOALS().meals : 2); return n === 3 ? 3 : 2; };
+const MEAL_KEYS = (D = day()) => mealsOn(D) === 3 ? ['breakfast', 'lunch', 'dinner'] : ['lunch', 'dinner'];
+const perMeal = () => { const g = GOALS(), n = mealsOn(day()); return { p: Math.round(g.p / n), kcal: Math.round(g.kcal / n) }; };
 const DRAW = {
   plate: '<ellipse cx="100" cy="70" rx="80" ry="40" fill="#fff"/><ellipse cx="100" cy="68" rx="66" ry="31" fill="#eef1f6"/><ellipse cx="78" cy="64" rx="32" ry="20" fill="#fffdf8"/><path d="M110 56q22-10 40 2q4 14-16 18q-24 2-24-20z" fill="#b5652f"/><ellipse cx="96" cy="84" rx="18" ry="11" fill="#fff"/><circle cx="96" cy="83" r="6" fill="#ffb21e"/>',
   chicken: '<ellipse cx="100" cy="70" rx="80" ry="40" fill="#fff"/><ellipse cx="100" cy="68" rx="66" ry="31" fill="#eef1f6"/><ellipse cx="74" cy="66" rx="30" ry="19" fill="#fff6dc"/><path d="M98 54h50q8 4 4 12l-6 14h-48z" fill="#e9c08c"/><path d="M106 58v20M120 58v20M134 58v20" stroke="#d6a56a" stroke-width="3"/><ellipse cx="150" cy="90" rx="10" ry="6" fill="#fff"/><circle cx="150" cy="89" r="4" fill="#ffb21e"/>',
@@ -618,8 +634,9 @@ const setTotal = plan.one ? 1 : plan.ex.length * 3;
 const setsDone = () => Object.values(day().sets || {}).filter(Boolean).length;
 
 /* scoring */
-const score = D => D ? (Object.values(D.c || {}).filter(Boolean).length + Math.min(1, (D.w || 0) / 12)) / 9 : 0;
-const xpOf = D => D ? Object.values(D.c || {}).filter(Boolean).length * 10 + Math.min(12, D.w || 0) * 2 - (D.w >= 12 ? 4 : 0) : 0;
+const checksOf = D => Object.entries(D.c || {}).filter(([k, v]) => v && (k !== 'breakfast' || mealsOn(D) === 3)).length;
+const score = D => D ? (checksOf(D) + Math.min(1, (D.w || 0) / 12)) / (mealsOn(D) === 3 ? 10 : 9) : 0;
+const xpOf = D => D ? checksOf(D) * 10 + Math.min(12, D.w || 0) * 2 - (D.w >= 12 ? 4 : 0) : 0;
 const totalXP = () => Object.values(S.days).reduce((a, D) => a + xpOf(D), 0);
 function streaks() {
   let cur = 0, best = 0, run = 0;
@@ -631,7 +648,7 @@ function streaks() {
 const mealName = k => { const D = day(); if (D[k] != null && MEALS[k][D[k]]) return MEALS[k][D[k]].n; const f = (D.food || []).filter(x => x.m === k); return f.length ? f.map(x => x.title).join(' + ') : null; };
 // a meal counts as eaten once a menu is picked or a photo is logged for it; keeps the checklist in step
 const mealDone = k => { const D = day(); return D[k] != null || (D.food || []).some(x => x.m === k); };
-const syncMeal = k => { if (k !== 'lunch' && k !== 'dinner') return false; const D = day(), was = !!D.c[k]; D.c[k] = mealDone(k); return !was && D.c[k]; };
+const syncMeal = k => { if (!MEAL_TH[k] || k === 'snack') return false; const D = day(), was = !!D.c[k]; D.c[k] = mealDone(k); return !was && D.c[k]; };
 const xpToast = () => toast('+10 XP', innerWidth / 2 - 40, innerHeight / 2 - 40);
 
 /* router */
@@ -663,12 +680,12 @@ function renderHead() {
 let lastPct = -1;
 function renderStats(replay) {
   const D = day(), c = D.c;
-  const f = ['lunch', 'dinner', 'nosugar'].filter(k => c[k]).length, m = ['walk1', 'walk2', 'move', 'steps'].filter(k => c[k]).length;
+  const FK = [...MEAL_KEYS(D), 'nosugar'], f = FK.filter(k => c[k]).length, m = ['walk1', 'walk2', 'move', 'steps'].filter(k => c[k]).length;
   const b = ((c.supp ? 1 : 0) + Math.min(1, D.w / 12)) / 2;
   const setR = (id, len, fr) => $(id).setAttribute('stroke-dashoffset', len * (1 - fr));
   if (replay && !RM) { setR('r1', 389.6, 0); setR('r2', 295.3, 0); setR('r3', 201.1, 0); void $('r1').getBoundingClientRect(); }
-  requestAnimationFrame(() => { setR('r1', 389.6, f / 3); setR('r2', 295.3, m / 4); setR('r3', 201.1, b); });
-  $('l1').textContent = f + '/3'; $('l2').textContent = m + '/4'; $('l3').textContent = Math.round(b * 100) + '%';
+  requestAnimationFrame(() => { setR('r1', 389.6, f / FK.length); setR('r2', 295.3, m / 4); setR('r3', 201.1, b); });
+  $('l1').textContent = f + '/' + FK.length; $('l2').textContent = m + '/4'; $('l3').textContent = Math.round(b * 100) + '%';
   const pct = Math.round(score(D) * 100);
   $('pct').textContent = pct + '%';
   $('msg').textContent = pct === 100 ? 'ครบทุกภารกิจ สุดยอดมาก' : pct >= 70 ? 'ผ่านเกณฑ์สตรีคแล้ว ไปต่อ!' : pct > 0 ? 'อีกนิดถึง 70% ต่อสตรีค' : 'แตะเช็กลิสต์เพื่อเก็บ XP';
@@ -684,7 +701,8 @@ function renderStats(replay) {
 function renderWallet() {
   const D = day(), sd = setsDone();
   const cards = [
-    { c: 'a', k: 'มื้อเที่ยง · มื้อแรก', h: mealName('lunch') || 'ยังไม่เลือกเมนู', go: 'food', m: 'lunch', g: D.c.lunch ? 'กินแล้ว' : 'เลือกเมนู' },
+    ...(mealsOn(D) === 3 ? [{ c: 'e', k: 'มื้อเช้า · มื้อแรก', h: mealName('breakfast') || 'ยังไม่เลือกเมนู', go: 'food', m: 'breakfast', g: D.c.breakfast ? 'กินแล้ว' : 'เลือกเมนู' }] : []),
+    { c: 'a', k: mealsOn(D) === 3 ? 'มื้อเที่ยง' : 'มื้อเที่ยง · มื้อแรก', h: mealName('lunch') || 'ยังไม่เลือกเมนู', go: 'food', m: 'lunch', g: D.c.lunch ? 'กินแล้ว' : 'เลือกเมนู' },
     { c: 'b', k: 'ออกกำลังกาย · ' + plan.tag, h: plan.t, go: 'move', g: `${Math.min(sd, setTotal)}/${setTotal} ${plan.one ? 'กิจกรรม' : 'เซ็ต'}` },
     { c: 'c', k: 'มื้อเย็น · มื้อสุดท้าย', h: mealName('dinner') || 'ยังไม่เลือกเมนู', go: 'food', m: 'dinner', g: D.c.dinner ? 'กินแล้ว' : 'เลือกเมนู' },
     { c: 'd', k: 'เดินให้ถึงเป้า', h: stepGoal.toLocaleString('en-US') + ' ก้าว', go: 'today', g: D.c.steps ? 'ถึงแล้ว' : '+1,000 ทุกสัปดาห์' }
@@ -711,7 +729,7 @@ const IC = {
   body: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>'
 };
 const GROUPS = () => [
-  ['อาหาร', 'food', 'linear-gradient(135deg,#ff8a3d,#ff3d5a)', '#ff6a2b', [['lunch', 'กินมื้อเที่ยงแล้ว', mealName('lunch') || 'เลือกเมนูหรือถ่ายรูปอาหาร'], ['dinner', 'กินมื้อเย็นแล้ว', mealName('dinner') || 'เลือกเมนูหรือถ่ายรูปอาหาร'], ['nosugar', 'ไม่มีน้ำหวาน ไม่ทอด', 'ทั้งวัน']]],
+  ['อาหาร', 'food', 'linear-gradient(135deg,#ff8a3d,#ff3d5a)', '#ff6a2b', [...MEAL_KEYS().map(k => [k, 'กิน' + MEAL_TH[k] + 'แล้ว', mealName(k) || 'เลือกเมนูหรือถ่ายรูปอาหาร']), ['nosugar', 'ไม่มีน้ำหวาน ไม่ทอด', 'ทั้งวัน']]],
   ['การเคลื่อนไหว', 'move', 'linear-gradient(135deg,#16a34a,#a3e635)', '#22c55e', [['walk1', 'เดินหลังมื้อเที่ยง', '10–15 นาที'], ['walk2', 'เดินหลังมื้อเย็น', '10–15 นาที'], ['move', plan.t, 'ดูท่าในแท็บออกกำลัง'], ['steps', 'ก้าวถึงเป้า', stepGoal.toLocaleString('en-US') + ' ก้าว']]],
   ['ร่างกาย', 'body', 'linear-gradient(135deg,#2f7bff,#22c3ee)', '#2f7bff', [['supp', 'วิตามิน + ไซเลียมฮัสก์', 'ก่อนมื้อ ดื่มน้ำตาม']]]
 ];
@@ -736,18 +754,27 @@ $('groups').addEventListener('click', e => { if (e.target.closest('#wp') || e.ta
 $('groups').addEventListener('keydown', e => { if (e.target.id === 'btl' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); water(1); } });
 
 /* food */
-let tab = now.getHours() >= 15 ? 'dinner' : 'lunch', spinning = false;
+const defMeal = () => { const h = new Date().getHours(); return h < 10 && mealsOn(day()) === 3 ? 'breakfast' : h >= 15 ? 'dinner' : 'lunch'; };
+let tab = defMeal(), spinning = false;
 function renderFood(hi = -1) {
-  $('tl').setAttribute('aria-pressed', tab === 'lunch'); $('td').setAttribute('aria-pressed', tab === 'dinner');
-  $('mealhead').textContent = tab === 'lunch' ? 'เมนูมื้อเที่ยง' : 'เมนูมื้อเย็น';
+  const K = MEAL_KEYS(); if (!K.includes(tab)) tab = 'lunch';
+  [...$('mday').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === K.length));
+  $('mseg').style.gridTemplateColumns = `repeat(${K.length},minmax(0,1fr))`;
+  $('mseg').innerHTML = K.map(k => `<button data-k="${k}" aria-pressed="${k === tab}">${MEAL_TH[k]}</button>`).join('');
+  $('mealhead').textContent = 'เมนู' + MEAL_TH[tab];
   const D = day();
   renderLog();
   const pm = perMeal();
   $('mealgoal').textContent = `เป้าต่อมื้อ P ${pm.p} ก. · ~${nf(pm.kcal)} kcal`;
   $('meallist').innerHTML = MEALS[tab].map((m, i) => { const gap = pm.p - m.p; return `<button class="meal press${D[tab] === i ? ' pick' : ''}${hi === i ? ' hi' : ''}" data-i="${i}">${mealSvg(m.k)}<span class="tx"><span class="sm muted">${esc(m.t)}</span><h3>${esc(m.n)}</h3><span class="pr${gap <= 0 ? ' ok' : ''}">P ${m.p} ก. ${gap <= 0 ? '✓ ถึงเป้า' : '· ขาด ' + gap + ' ก.'}</span><span class="kc num">${nf(m.kc)} kcal</span></span><span class="tick"></span></button>`; }).join('');
 }
-$('tl').addEventListener('click', () => { tab = 'lunch'; buzz(6); renderFood(); });
-$('td').addEventListener('click', () => { tab = 'dinner'; buzz(6); renderFood(); });
+$('mseg').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; tab = b.dataset.k; buzz(6); renderFood(); });
+$('mday').addEventListener('click', e => {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  const D = day(), n = +b.dataset.n; if (mealsOn(D) === n) return;
+  D.meals = n; if (n === 3 && new Date().getHours() < 10) tab = 'breakfast';
+  buzz(8); save(); renderFood(); renderChecks(); renderStats(); renderBadges();
+});
 const macroTiles = (kc, p, c, f) => `<div class="mac"><div><b class="num">${nf(kc)}</b><span>kcal</span></div><div><b class="num">${nf(p)}</b><span>โปรตีน ก.</span></div><div><b class="num">${nf(c)}</b><span>คาร์บ ก.</span></div><div><b class="num">${nf(f)}</b><span>ไขมัน ก.</span></div></div>`;
 function verdict(m) {
   const pm = perMeal(), gap = pm.p - m.p, a = addFor(gap);
@@ -759,7 +786,7 @@ $('meallist').addEventListener('click', e => {
   const b = e.target.closest('.meal'); if (!b || spinning) return;
   const i = +b.dataset.i, m = MEALS[tab][i], picked = day()[tab] === i; buzz(6);
   openSheet(`<div style="background:var(--s2);border-radius:22px;padding:8px">${mealSvg(m.k)}</div>
-    <p class="sm muted" style="margin-top:14px">${tab === 'lunch' ? 'มื้อเที่ยง' : 'มื้อเย็น'} · ${esc(m.t)}</p><h2 style="font-size:22px;margin:4px 0 12px">${esc(m.n)}</h2>
+    <p class="sm muted" style="margin-top:14px">${MEAL_TH[tab]} · ${esc(m.t)}</p><h2 style="font-size:22px;margin:4px 0 12px">${esc(m.n)}</h2>
     ${macroTiles(m.kc, m.p, m.c, m.f)}${verdict(m)}
     <p style="margin:14px 0">${esc(m.tip)}</p>
     <button class="btn full press" id="mpick">${picked ? 'ยกเลิกเมนูนี้' : 'เลือกเมนูนี้'}</button>`,
@@ -805,12 +832,12 @@ $('flog').addEventListener('click', e => {
 });
 function goalSheet() {
   const g = GOALS();
-  openSheet(`<h2 style="font-size:24px">เป้าโภชนาการ</h2><p class="sm muted" style="margin-bottom:12px">ค่าเริ่มต้นมาจากแผนของคุณ: 1,800–2,000 kcal โปรตีน 130–150 ก./วัน</p>
+  openSheet(`<h2 style="font-size:24px">เป้าโภชนาการ</h2><p class="sm muted" style="margin-bottom:12px">ค่าเริ่มต้นมาจากแผนของคุณ: 1,800–2,000 kcal โปรตีน 130–150 ก./วัน · วันไหนอยากกินต่างจากปกติ ปรับ "วันนี้กินกี่มื้อ" ในแท็บอาหาร</p>
     <form id="gf"><div class="fld">
       <label>แคลอรี่ต่อวัน (kcal)<input class="inp" type="number" inputmode="numeric" id="gk" min="1000" max="4000" step="50" value="${g.kcal}" required></label>
       <label>โปรตีนต่อวัน (ก.)<input class="inp" type="number" inputmode="numeric" id="gp" min="40" max="300" step="5" value="${g.p}" required></label>
       <label>ไขมันต่อวัน (ก.)<input class="inp" type="number" inputmode="numeric" id="gfat" min="20" max="200" step="5" value="${g.f}" required></label>
-      <label>มื้อต่อวัน<input class="inp" type="number" inputmode="numeric" id="gm" min="1" max="5" step="1" value="${g.meals}" required></label>
+      <label>มื้อต่อวัน (ค่าปกติ)<select class="inp" id="gm"><option value="2"${g.meals === 2 ? ' selected' : ''}>2 มื้อ · เที่ยง เย็น</option><option value="3"${g.meals === 3 ? ' selected' : ''}>3 มื้อ · เช้า เที่ยง เย็น</option></select></label>
     </div><p class="sm" id="gsum" style="margin:4px 0 14px"></p>
     <button class="btn full press" type="submit">บันทึก</button><p class="msg" id="gmsg"></p></form>`, root => {
     const q = s => root.querySelector(s), v = s => +q(s).value || 0;
@@ -822,8 +849,8 @@ function goalSheet() {
       e.preventDefault();
       const k = v('#gk'), p = v('#gp'), f = v('#gfat');
       if (k - p * 4 - f * 9 < 0) { q('#gmsg').textContent = 'ลดโปรตีนหรือไขมัน หรือเพิ่มแคลอรี่'; return; }
-      S.goals = { kcal: k, p, f, meals: Math.max(1, Math.min(5, Math.round(v('#gm')))) };
-      save(); buzz(15); closeSheet(); renderFood();
+      S.goals = { kcal: k, p, f, meals: v('#gm') === 3 ? 3 : 2 };
+      save(); buzz(15); closeSheet(); renderFood(); renderChecks(); renderStats();
     });
   });
 }
@@ -842,7 +869,7 @@ const shrink = file => new Promise((res, rej) => {
 $('fpick').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   let src; try { src = await shrink(f); } catch (_) { toast('เปิดรูปนี้ไม่ได้', innerWidth / 2 - 60, innerHeight / 2); return; }
-  let busy = false, result = null, meal = new Date().getHours() < 15 ? (mealDone('lunch') ? 'dinner' : 'lunch') : (mealDone('dinner') ? 'snack' : 'dinner');
+  let busy = false, result = null, meal = (() => { const h = new Date().getHours(), K = MEAL_KEYS(); return (h < 10 ? K : h < 15 ? K.filter(k => k !== 'breakfast') : ['dinner']).find(k => !mealDone(k)) || 'snack'; })();
   const shot = `<div class="scan" id="fscan"><img class="fshot" src="${src}" alt="รูปอาหาร"></div>`;
   openSheet(`${shot}<div id="fbody"></div>`, root => {
     const body = root.querySelector('#fbody'), scan = root.querySelector('#fscan');
@@ -872,7 +899,7 @@ $('fpick').addEventListener('change', async e => {
         <ul class="fres" style="margin:12px 0">${r.items.map(it => `<li><div>${esc(it.name)}<br><span>${esc(it.portion)}</span></div><div class="num" style="text-align:right;white-space:nowrap">${nf(it.kcal)} kcal<br><span>P ${nf(it.protein)} ก.</span></div></li>`).join('')}</ul>
         ${verdict({ p: Math.round(r.protein) })}<p style="margin:14px 0">${esc(r.tip)}</p>
         <p class="sm muted" style="margin-bottom:8px">มื้อนี้คือ</p>
-        <div class="seg" id="fmeal" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px">${[['lunch', 'มื้อเที่ยง'], ['dinner', 'มื้อเย็น'], ['snack', 'ของว่าง']].map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join('')}</div>
+        <div class="seg" id="fmeal" style="grid-template-columns:repeat(${MEAL_KEYS().length + 1},minmax(0,1fr));margin-bottom:12px">${[...MEAL_KEYS(), 'snack'].map(k => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${MEAL_TH[k]}</button>`).join('')}</div>
         <button class="btn full press" id="fsave">บันทึกมื้อนี้</button>`;
       body.querySelector('#fmeal').onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) return; meal = b.dataset.m; buzz(6); body.querySelectorAll('#fmeal button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
       body.querySelector('#fsave').onclick = () => {
